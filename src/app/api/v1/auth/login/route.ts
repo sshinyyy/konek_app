@@ -34,7 +34,13 @@ export async function POST(request: Request) {
       createSessionToken(session),
       withRlsContext(session, (tx) =>
         tx.auditLog.create({
-          data: { actorId: user.id, action: "USER_LOGIN", entity: "User", entityId: user.id },
+          data: {
+            actorId: user.id,
+            action: "USER_LOGIN",
+            entity: "User",
+            entityId: user.id,
+            details: { accountRole: user.role },
+          },
         }),
       ),
     ]);

@@ -34,6 +34,7 @@ export async function GET(
           action: "RESIDENT_PROFILE_VIEWED",
           entity: "ResidentProfile",
           entityId: profile.id,
+          details: { sectionsViewed: ["account", "residentProfile", "contact", "address"] },
         },
       });
 

@@ -45,6 +45,12 @@ export async function PATCH(request: Request) {
     const profile = parsed.data;
 
     await withRlsContext(session, async (tx) => {
+      const current = await tx.staffProfile.findUnique({ where: { userId: session.userId } });
+      const changedFields = [
+        ...(!current || decrypt(current.fullNameEncrypted) !== profile.fullName ? ["fullName"] : []),
+        ...(!current || current.jobTitle !== profile.jobTitle ? ["jobTitle"] : []),
+        ...(!current || decrypt(current.phoneEncrypted) !== profile.phone ? ["phone"] : []),
+      ];
       await tx.staffProfile.upsert({
         where: { userId: session.userId },
         create: {
@@ -65,6 +71,7 @@ export async function PATCH(request: Request) {
           action: "STAFF_PROFILE_UPDATED",
           entity: "StaffProfile",
           entityId: session.userId,
+          details: { changedFields },
         },
       });
     });

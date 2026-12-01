@@ -35,7 +35,13 @@ export async function PATCH(
           select: { referenceNo: true, status: true },
         });
         await tx.auditLog.create({
-          data: { actorId: session.userId, action: "REQUEST_REVIEW_STARTED", entity: "DocumentRequest", entityId: id },
+          data: {
+            actorId: session.userId,
+            action: "REQUEST_REVIEW_STARTED",
+            entity: "DocumentRequest",
+            entityId: id,
+            details: { previousStatus: "PENDING", newStatus: updated.status },
+          },
         });
         return updated;
       });
@@ -54,7 +60,13 @@ export async function PATCH(
           select: { referenceNo: true, status: true, remarks: true },
         });
         await tx.auditLog.create({
-          data: { actorId: session.userId, action: "REQUEST_REJECTED", entity: "DocumentRequest", entityId: id },
+          data: {
+            actorId: session.userId,
+            action: "REQUEST_REJECTED",
+            entity: "DocumentRequest",
+            entityId: id,
+            details: { newStatus: result.status },
+          },
         });
         return result;
       });
@@ -134,7 +146,17 @@ export async function PATCH(
           data: { status: "ISSUED" },
         });
         await tx.auditLog.create({
-          data: { actorId: session.userId, action: "DOCUMENT_ISSUED", entity: "DocumentRequest", entityId: id },
+          data: {
+            actorId: session.userId,
+            action: "DOCUMENT_ISSUED",
+            entity: "DocumentRequest",
+            entityId: id,
+            details: {
+              documentType: requestDetails.type,
+              newStatus: "ISSUED",
+              validUntil: validUntil.toISOString(),
+            },
+          },
         });
         return issued;
       });

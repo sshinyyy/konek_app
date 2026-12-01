@@ -48,9 +48,17 @@ export async function PATCH(request: Request) {
       }
     }
     const settings = await withRlsContext(session, async (tx) => {
+      const current = await tx.barangaySettings.findUniqueOrThrow({ where: { id: 1 } });
+      const changedFields = (Object.keys(input) as (keyof typeof input)[])
+        .filter((key) => current[key] !== input[key]);
       const updated = await tx.barangaySettings.update({ where: { id: 1 }, data: input });
       await tx.auditLog.create({
-        data: { actorId: session.userId, action: "BARANGAY_SETTINGS_UPDATED", entity: "BarangaySettings" },
+        data: {
+          actorId: session.userId,
+          action: "BARANGAY_SETTINGS_UPDATED",
+          entity: "BarangaySettings",
+          details: { changedFields },
+        },
       });
       return updated;
     });

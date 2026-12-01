@@ -68,7 +68,13 @@ export async function POST(request: Request) {
         },
       });
       await transaction.auditLog.create({
-        data: { actorId: createdUser.id, action: "RESIDENT_REGISTERED", entity: "User", entityId: createdUser.id },
+        data: {
+          actorId: createdUser.id,
+          action: "RESIDENT_REGISTERED",
+          entity: "User",
+          entityId: createdUser.id,
+          details: { accountRole: createdUser.role },
+        },
       });
       return createdUser;
     });

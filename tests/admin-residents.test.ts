@@ -126,6 +126,7 @@ describe("admin resident endpoints", () => {
         action: "RESIDENT_PROFILE_VIEWED",
         entity: "ResidentProfile",
         entityId: "00000000-0000-4000-8000-000000000002",
+        details: { sectionsViewed: ["account", "residentProfile", "contact", "address"] },
       },
     });
   });

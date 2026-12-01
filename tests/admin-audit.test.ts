@@ -29,9 +29,15 @@ describe("admin audit endpoint", () => {
       action: "DOCUMENT_ISSUED",
       entity: "DocumentRequest",
       entityId: "request-1",
+      details: { documentType: "CERTIFICATE_OF_INDIGENCY", newStatus: "ISSUED" },
       actor: { email: "admin@example.test", role: "ADMIN" },
     }]);
-    mocks.findVerifications.mockResolvedValue([{ id: "scan-1" }]);
+    mocks.findVerifications.mockResolvedValue([{
+      id: "scan-1",
+      isAuthentic: true,
+      verifiedAt: new Date("2026-12-01T10:00:00.000Z"),
+      document: { referenceNo: "BR-2026-0001", type: "CERTIFICATE_OF_INDIGENCY" },
+    }]);
     mocks.countAdminActions.mockResolvedValue(72);
     mocks.findUsers.mockResolvedValue([]);
     mocks.findRequests.mockResolvedValue([{ id: "request-1", referenceNo: "BR-2026-0001" }]);
@@ -56,6 +62,10 @@ describe("admin audit endpoint", () => {
 
     expect(response.status).toBe(200);
     expect(body.audit).toHaveLength(1);
+    expect(body.audit[0].details).toEqual({
+      documentType: "CERTIFICATE_OF_INDIGENCY",
+      newStatus: "ISSUED",
+    });
     expect(body.adminActionCount).toBe(72);
     expect(body.audit[0].target).toEqual({
       kind: "DOCUMENT_REQUEST",
@@ -72,7 +82,12 @@ describe("admin audit endpoint", () => {
     expect(mocks.findVerifications).toHaveBeenCalledWith({
       take: 40,
       orderBy: { verifiedAt: "desc" },
-      select: { id: true, isAuthentic: true, verifiedAt: true },
+      select: {
+        id: true,
+        isAuthentic: true,
+        verifiedAt: true,
+        document: { select: { referenceNo: true, type: true } },
+      },
     });
     expect(mocks.countAdminActions).toHaveBeenCalledWith({
       where: { actor: { is: { role: "ADMIN" } } },

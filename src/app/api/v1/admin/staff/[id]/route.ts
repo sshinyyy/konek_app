@@ -18,6 +18,11 @@ export async function PATCH(
     if (!parsed.success) throw new ApiError(400, "Provide an active status.");
     const { id } = await context.params;
     await withRlsContext(session, async (tx) => {
+      const current = await tx.user.findFirst({
+        where: { id, role: UserRole.STAFF },
+        select: { isActive: true },
+      });
+      if (!current) throw new ApiError(404, "Staff account not found.");
       const result = await tx.user.updateMany({
         where: { id, role: UserRole.STAFF },
         data: { isActive: parsed.data.isActive },
@@ -29,6 +34,10 @@ export async function PATCH(
           action: parsed.data.isActive ? "STAFF_ACCOUNT_ENABLED" : "STAFF_ACCOUNT_DISABLED",
           entity: "User",
           entityId: id,
+          details: {
+            previousStatus: current.isActive ? "ACTIVE" : "DISABLED",
+            newStatus: parsed.data.isActive ? "ACTIVE" : "DISABLED",
+          },
         },
       });
     });

@@ -18,15 +18,30 @@ type Settings = {
   sealObjectKey: string | null;
   signatureObjectKey: string | null;
 };
+type AuditDetails = {
+  accountRole?: string;
+  changedFields?: string[];
+  previousStatus?: string;
+  newStatus?: string;
+  documentType?: string;
+  validUntil?: string;
+  sectionsViewed?: string[];
+};
 type Audit = {
   id: string;
   action: string;
   entity: string;
   createdAt: string;
+  details: AuditDetails | null;
   actor: { email: string; role: string } | null;
   target: { kind: string; label: string };
 };
-type Verification = { id: string; isAuthentic: boolean; tokenHash: string; verifiedAt: string };
+type Verification = {
+  id: string;
+  isAuthentic: boolean;
+  verifiedAt: string;
+  document: { referenceNo: string; type: string } | null;
+};
 type ResidentSummary = { accountCount: number; profileChangeCount: number };
 type AdminSection = "overview" | "staff" | "settings" | "activity" | "residents";
 type AdminData = {
@@ -95,6 +110,49 @@ const auditActionLabels: Record<string, string> = {
   RESIDENT_PROFILE_UPDATED: "Resident profile updated",
   RESIDENT_PROFILE_VIEWED: "Resident profile viewed",
 };
+const auditFieldLabels: Record<string, string> = {
+  fullName: "name",
+  dateOfBirth: "date of birth",
+  address: "address",
+  phone: "phone number",
+  civilStatus: "civil status",
+  gender: "gender",
+  jobTitle: "job title",
+  name: "barangay name",
+  municipality: "municipality",
+  province: "province",
+  captainName: "captain name",
+  officeAddress: "office address",
+  contactNumber: "contact number",
+  certificateValidityDays: "certificate validity",
+  sealObjectKey: "official seal",
+  signatureObjectKey: "official signature",
+};
+
+function auditDetailText(details: AuditDetails | null) {
+  if (!details) return "";
+  const parts: string[] = [];
+  if (details.changedFields) {
+    const fields = details.changedFields.map((field) => auditFieldLabels[field] ?? field);
+    parts.push(fields.length ? `Fields changed: ${fields.join(", ")}` : "No field values changed");
+  }
+  if (details.accountRole) parts.push(`Account role: ${details.accountRole.toLowerCase()}`);
+  if (details.previousStatus || details.newStatus) {
+    const previous = details.previousStatus?.toLowerCase().replaceAll("_", " ");
+    const next = details.newStatus?.toLowerCase().replaceAll("_", " ");
+    parts.push(`Status: ${previous ? `${previous} → ` : ""}${next ?? previous}`);
+  }
+  if (details.documentType) {
+    parts.push(`Document type: ${details.documentType.toLowerCase().replaceAll("_", " ")}`);
+  }
+  if (details.validUntil) {
+    parts.push(`Valid until: ${new Date(details.validUntil).toLocaleDateString("en-PH")}`);
+  }
+  if (details.sectionsViewed?.length) {
+    parts.push(`Sections viewed: ${details.sectionsViewed.map((section) => section.replaceAll(/([A-Z])/g, " $1").toLowerCase()).join(", ")}`);
+  }
+  return parts.join(" · ");
+}
 
 export function AdminConsole({
   email,
@@ -317,13 +375,14 @@ export function AdminConsole({
 
       {section === "activity" && <div className="mt-6 max-w-[900px]">
           <section className="card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#edf0ed] p-4"><div><p className="eyebrow">SECURITY & COMPLIANCE</p><h2 className="mt-1 text-[15px] font-semibold">Recent activity</h2><p className="mt-1 text-[10px] text-[#87928a]">Actor, action, affected record, and event time</p></div><CircleAlert className="text-[#83978a]" size={16} /></div>
-            <div className="max-h-[300px] divide-y divide-[#f0f2ef] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#edf0ed] p-4"><div><p className="eyebrow">SECURITY & COMPLIANCE</p><h2 className="mt-1 text-[15px] font-semibold">Recent activity</h2><p className="mt-1 text-[10px] text-[#87928a]">Actor, affected record, status changes, and non-sensitive details. Older events may have fewer details.</p></div><CircleAlert className="text-[#83978a]" size={16} /></div>
+            <div className="max-h-[65vh] divide-y divide-[#f0f2ef] overflow-y-auto">
               {[...audit.map((item) => ({
                 id: `audit-${item.id}`,
                 label: auditActionLabels[item.action] ?? item.action.replaceAll("_", " ").toLowerCase(),
                 actor: item.actor ? `${item.actor.email} · ${item.actor.role.toLowerCase()}` : "System",
                 detail: `${item.target.kind.replaceAll("_", " ").toLowerCase()}: ${item.target.label}`,
+                extra: auditDetailText(item.details),
                 date: item.createdAt,
                 valid: true,
               })),
@@ -331,12 +390,13 @@ export function AdminConsole({
                   id: `verification-${item.id}`,
                   label: "Document verification scan",
                   actor: "Public QR verification",
-                  detail: `Result: ${item.isAuthentic ? "authentic document" : "invalid or unrecognized document"}`,
+                  detail: `Result: ${item.isAuthentic ? "authentic document" : "invalid or unrecognized document"}${item.document ? ` · ${item.document.type.toLowerCase().replaceAll("_", " ")} ${item.document.referenceNo}` : ""}`,
+                  extra: "",
                   date: item.verifiedAt,
                   valid: item.isAuthentic,
                 }))]
-                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 15)
-                .map((item) => <div className="flex items-start gap-2.5 px-4 py-3" key={item.id}><span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${item.valid ? "bg-[#70a47e]" : "bg-[#d18370]"}`} /><span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold text-[#536157]">{item.label}</span><span className="mt-1 block break-words text-[9px] text-[#77847b]">{item.actor}</span><span className="mt-0.5 block break-words text-[9px] text-[#939d96]">{item.detail}</span></span><time className="shrink-0 text-right text-[9px] text-[#77847b]" dateTime={item.date} title={new Date(item.date).toLocaleString("en-PH", { dateStyle: "full", timeStyle: "medium" })}>{new Date(item.date).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}</time></div>)}
+                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 40)
+                .map((item) => <div className="flex items-start gap-2.5 px-4 py-3" key={item.id}><span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${item.valid ? "bg-[#70a47e]" : "bg-[#d18370]"}`} /><span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold text-[#536157]">{item.label}</span><span className="mt-1 block break-words text-[9px] text-[#77847b]">{item.actor}</span><span className="mt-0.5 block break-words text-[9px] text-[#939d96]">{item.detail}</span>{item.extra && <span className="mt-0.5 block break-words text-[9px] text-[#64746a]">{item.extra}</span>}</span><time className="shrink-0 text-right text-[9px] text-[#77847b]" dateTime={item.date} title={new Date(item.date).toLocaleString("en-PH", { dateStyle: "full", timeStyle: "medium" })}>{new Date(item.date).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}</time></div>)}
               {!loading && !audit.length && !verifications.length && <p className="px-4 py-8 text-center text-[10px] text-[#9aa49d]">No recorded activity yet.</p>}
             </div>
           </section>

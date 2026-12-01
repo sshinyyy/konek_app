@@ -46,7 +46,13 @@ export async function POST(request: Request) {
         select: { id: true, email: true, isActive: true, createdAt: true },
       });
       await tx.auditLog.create({
-        data: { actorId: session.userId, action: "STAFF_ACCOUNT_CREATED", entity: "User", entityId: created.id },
+        data: {
+          actorId: session.userId,
+          action: "STAFF_ACCOUNT_CREATED",
+          entity: "User",
+          entityId: created.id,
+          details: { accountRole: UserRole.STAFF },
+        },
       });
       return created;
     });

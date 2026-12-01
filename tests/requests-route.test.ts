@@ -100,6 +100,7 @@ describe("POST /api/v1/requests", () => {
         action: "DOCUMENT_REQUEST_SUBMITTED",
         entity: "DocumentRequest",
         entityId: "request-id",
+        details: { documentType: "CERTIFICATE_OF_INDIGENCY", newStatus: "PENDING" },
       },
     });
   });

@@ -47,7 +47,13 @@ export async function POST(request: Request) {
         select: { id: true, referenceNo: true, type: true, status: true, submittedAt: true },
       });
       await tx.auditLog.create({
-        data: { actorId: session.userId, action: "DOCUMENT_REQUEST_SUBMITTED", entity: "DocumentRequest", entityId: result.id },
+        data: {
+          actorId: session.userId,
+          action: "DOCUMENT_REQUEST_SUBMITTED",
+          entity: "DocumentRequest",
+          entityId: result.id,
+          details: { documentType: result.type, newStatus: result.status },
+        },
       });
       return result;
     });

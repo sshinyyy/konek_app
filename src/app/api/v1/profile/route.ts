@@ -56,6 +56,25 @@ export async function PATCH(request: Request) {
     const fullName = formatResidentName(value);
     const address = formatResidentAddress(value);
     const updatedAt = await withRlsContext(session, async (tx) => {
+      const current = await tx.residentProfile.findUniqueOrThrow({
+        where: { userId: session.userId },
+        select: {
+          fullNameEncrypted: true,
+          dateOfBirthEncrypted: true,
+          addressEncrypted: true,
+          phoneEncrypted: true,
+          civilStatusEncrypted: true,
+          genderEncrypted: true,
+        },
+      });
+      const changedFields = [
+        ...(decrypt(current.fullNameEncrypted) !== fullName ? ["fullName"] : []),
+        ...(decrypt(current.dateOfBirthEncrypted) !== value.dateOfBirth ? ["dateOfBirth"] : []),
+        ...(decrypt(current.addressEncrypted) !== address ? ["address"] : []),
+        ...(decrypt(current.phoneEncrypted) !== value.phone ? ["phone"] : []),
+        ...(decrypt(current.civilStatusEncrypted) !== value.civilStatus ? ["civilStatus"] : []),
+        ...((current.genderEncrypted ? decrypt(current.genderEncrypted) : "") !== value.gender ? ["gender"] : []),
+      ];
       const profile = await tx.residentProfile.update({
         where: { userId: session.userId },
         data: {
@@ -85,6 +104,7 @@ export async function PATCH(request: Request) {
           action: "RESIDENT_PROFILE_UPDATED",
           entity: "ResidentProfile",
           entityId: profile.id,
+          details: { changedFields },
         },
       });
       return profile.updatedAt;

@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   withRlsContext: vi.fn(),
+  findCurrentProfile: vi.fn(),
   updateProfile: vi.fn(),
   createAudit: vi.fn(),
   encrypt: vi.fn((value: string) => `encrypted:${value}`),
+  decrypt: vi.fn((value: string) => value.replace("encrypted:", "")),
 }));
 
 vi.mock("@/lib/auth", () => ({ getSession: mocks.getSession }));
 vi.mock("@/lib/rls", () => ({ withRlsContext: mocks.withRlsContext }));
-vi.mock("@/lib/crypto", () => ({ encrypt: mocks.encrypt }));
+vi.mock("@/lib/crypto", () => ({ encrypt: mocks.encrypt, decrypt: mocks.decrypt }));
 
 import { PATCH } from "@/app/api/v1/profile/route";
 
@@ -26,9 +28,20 @@ describe("resident profile audit events", () => {
       id: "profile-1",
       updatedAt: new Date("2026-12-01T10:00:00.000Z"),
     });
+    mocks.findCurrentProfile.mockResolvedValue({
+      fullNameEncrypted: "encrypted:Old Resident",
+      dateOfBirthEncrypted: "encrypted:1980-01-01",
+      addressEncrypted: "encrypted:Old address",
+      phoneEncrypted: "encrypted:09000000000",
+      civilStatusEncrypted: "encrypted:Married",
+      genderEncrypted: "encrypted:Male",
+    });
     mocks.withRlsContext.mockImplementation(async (_session, callback) =>
       callback({
-        residentProfile: { update: mocks.updateProfile },
+        residentProfile: {
+          findUniqueOrThrow: mocks.findCurrentProfile,
+          update: mocks.updateProfile,
+        },
         auditLog: { create: mocks.createAudit },
       }),
     );
@@ -69,6 +82,9 @@ describe("resident profile audit events", () => {
         action: "RESIDENT_PROFILE_UPDATED",
         entity: "ResidentProfile",
         entityId: "profile-1",
+        details: {
+          changedFields: ["fullName", "dateOfBirth", "address", "phone", "civilStatus", "gender"],
+        },
       },
     });
   });

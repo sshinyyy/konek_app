@@ -68,6 +68,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 | `/staff` | Staff / admin | Resident verification, request review, rejection remarks, PDF/QR issuance, audit logging |
 | `GET/PATCH /api/v1/staff/profile` | Staff / admin | Read or update the signed-in staff member's own profile |
 | `/admin` | Admin | Account and resident profile-change counts, staff account management, barangay setup, activity review |
+| `/admin/activity` | Admin | Review timestamped actions, actors, affected records, non-sensitive change details, and QR verification results |
 | `/admin/residents` | Admin | Search resident accounts and open their full profiles; profile views are audited |
 | `/profile` | Resident | View/update encrypted resident profile |
 | `/verify` | Public | Validate an issuance QR and show only authorized public document details |
