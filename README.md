@@ -50,6 +50,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 - Sessions are short-lived signed HTTP-only, `SameSite=Strict` cookies. Roles are assigned server-side; public registration can only create resident accounts. Staff and administrators are provisioned by administrators or the one-time seed.
 - Every protected server request rechecks that the account is active and that its stored role still matches the session, so disabling an account or changing its role invalidates the old session on its next server request. The Next.js Proxy performs only an optimistic token check; authorization is enforced again by server pages and API handlers.
 - Mutating routes validate payloads, check same-origin requests, and enforce ownership/role checks. Private S3 objects use short-lived presigned URLs; uploads are size/type constrained and marked complete only after checking the stored object.
+- Resident profile updates and administrator access to individual resident profiles are recorded in the administrative activity log. Resident profile details are only returned by admin-authorized endpoints and are not cached.
 - Supporting uploads are written first to the private `quarantine/` prefix and checked against actual file signatures and size/type metadata. They are streamed to a private ClamAV daemon using `INSTREAM`; only clean files are copied to `requirements/` and marked `CLEAN`. Infected files are rejected and deleted. Scanning fails closed: if the scanner is unavailable or unconfigured, upload completion and access to legacy unscanned files return an error rather than exposing the file. Configure `CLAMAV_HOST`, `CLAMAV_PORT`, and `CLAMAV_TIMEOUT_MS`; do not expose the daemon to the public internet. Configure a private-bucket lifecycle rule to remove abandoned objects in `quarantine/`.
 - Set `PERFORMANCE_LOGS=true` to emit low-cardinality JSON timing events for sign-in and request-list API calls. Events contain only operation names and durations, not account identifiers, credentials, or resident data. Keep logs access-controlled and apply the barangay's approved retention policy.
 - Resident and staff dashboards render their first page of requests from authenticated, RLS-protected server queries; subsequent pages continue to use the paginated API. Do not cache these per-user responses across sessions.
@@ -65,7 +66,8 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 | `/` | Resident | Profile summary, request submission, requirements upload, status tracking, receipt and issued-document downloads |
 | `/staff` | Staff / admin | Resident verification, request review, rejection remarks, PDF/QR issuance, audit logging |
 | `GET/PATCH /api/v1/staff/profile` | Staff / admin | Read or update the signed-in staff member's own profile |
-| `/admin` | Admin | Staff account management, barangay metadata, certificate validity and seal/signature setup, activity review |
+| `/admin` | Admin | Account and resident profile-change counts, staff account management, barangay setup, activity review |
+| `/admin/residents` | Admin | Search resident accounts and open their full profiles; profile views are audited |
 | `/profile` | Resident | View/update encrypted resident profile |
 | `/verify` | Public | Validate an issuance QR and show only authorized public document details |
 | `POST /api/v1/auth/register` | Public | Resident registration |
@@ -75,7 +77,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 | `PATCH /api/v1/requests/:id/decision` | Staff / admin | Start review, reject with remarks, or issue an authenticated document |
 | `POST /api/v1/uploads` | Resident | Create a short-lived signed supporting-file upload |
 | `GET /api/v1/verify?token=…` | Public | Audit and check an opaque verification token |
-| `/api/v1/admin/*` | Admin | Staff accounts, settings, assets, and audit records |
+| `/api/v1/admin/*` | Admin | Staff accounts, settings, assets, resident directory/profile data, metrics, and audit records |
 
 ## Operations
 

@@ -29,7 +29,10 @@ export async function GET() {
       const requestIds = [...new Set(events
         .filter((event) => event.entity === "DocumentRequest" && event.entityId)
         .map((event) => event.entityId!))];
-      const [users, requests] = await Promise.all([
+      const profileIds = [...new Set(events
+        .filter((event) => event.entity === "ResidentProfile" && event.entityId)
+        .map((event) => event.entityId!))];
+      const [users, requests, profiles] = await Promise.all([
         userIds.length
           ? tx.user.findMany({
               where: { id: { in: userIds } },
@@ -42,9 +45,16 @@ export async function GET() {
               select: { id: true, referenceNo: true },
             })
           : Promise.resolve([]),
+        profileIds.length
+          ? tx.residentProfile.findMany({
+              where: { id: { in: profileIds } },
+              select: { id: true, user: { select: { email: true } } },
+            })
+          : Promise.resolve([]),
       ]);
       const usersById = new Map(users.map((user) => [user.id, user]));
       const requestsById = new Map(requests.map((request) => [request.id, request]));
+      const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
       const audit = events.map((event) => {
         const user = event.entityId && ["User", "StaffProfile"].includes(event.entity)
           ? usersById.get(event.entityId)
@@ -52,12 +62,17 @@ export async function GET() {
         const request = event.entityId && event.entity === "DocumentRequest"
           ? requestsById.get(event.entityId)
           : undefined;
+        const profile = event.entityId && event.entity === "ResidentProfile"
+          ? profilesById.get(event.entityId)
+          : undefined;
         return {
           ...event,
           target: user
             ? { kind: user.role, label: user.email }
             : request
               ? { kind: "DOCUMENT_REQUEST", label: request.referenceNo }
+              : profile
+                ? { kind: "RESIDENT_PROFILE", label: profile.user.email }
               : { kind: event.entity, label: event.entityId ?? "Workspace settings" },
         };
       });

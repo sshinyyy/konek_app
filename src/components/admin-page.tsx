@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth";
 export async function AdminPage({
   section,
 }: {
-  section: "overview" | "staff" | "settings" | "activity";
+  section: "overview" | "staff" | "settings" | "activity" | "residents";
 }) {
   const session = await getSession();
   if (!session) redirect("/login");

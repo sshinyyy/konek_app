@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   findVerifications: vi.fn(),
   findUsers: vi.fn(),
   findRequests: vi.fn(),
+  findProfiles: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({ getSession: mocks.getSession }));
@@ -34,6 +35,7 @@ describe("admin audit endpoint", () => {
     mocks.countAdminActions.mockResolvedValue(72);
     mocks.findUsers.mockResolvedValue([]);
     mocks.findRequests.mockResolvedValue([{ id: "request-1", referenceNo: "BR-2026-0001" }]);
+    mocks.findProfiles.mockResolvedValue([]);
     mocks.withRlsContext.mockImplementation(async (_session, callback) =>
       callback({
         auditLog: {
@@ -43,6 +45,7 @@ describe("admin audit endpoint", () => {
         qRVerificationLog: { findMany: mocks.findVerifications },
         user: { findMany: mocks.findUsers },
         documentRequest: { findMany: mocks.findRequests },
+        residentProfile: { findMany: mocks.findProfiles },
       }),
     );
   });
@@ -73,6 +76,33 @@ describe("admin audit endpoint", () => {
     });
     expect(mocks.countAdminActions).toHaveBeenCalledWith({
       where: { actor: { is: { role: "ADMIN" } } },
+    });
+  });
+
+  it("resolves resident profile activity to the resident email", async () => {
+    mocks.findAuditLogs.mockResolvedValue([{
+      id: "profile-view",
+      action: "RESIDENT_PROFILE_VIEWED",
+      entity: "ResidentProfile",
+      entityId: "profile-1",
+      actor: { email: "admin@example.test", role: "ADMIN" },
+    }]);
+    mocks.findProfiles.mockResolvedValue([{
+      id: "profile-1",
+      user: { email: "resident@example.test" },
+    }]);
+
+    const response = await GET();
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.audit[0].target).toEqual({
+      kind: "RESIDENT_PROFILE",
+      label: "resident@example.test",
+    });
+    expect(mocks.findProfiles).toHaveBeenCalledWith({
+      where: { id: { in: ["profile-1"] } },
+      select: { id: true, user: { select: { email: true } } },
     });
   });
 });

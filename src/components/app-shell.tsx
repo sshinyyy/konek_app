@@ -35,6 +35,7 @@ export function AppShell({ role, email, fullName, children }: Props) {
         ]
       : [
           { href: "/admin", label: "Overview", icon: LayoutDashboard },
+          { href: "/admin/residents", label: "Residents", icon: Users },
           { href: "/staff", label: "Requests", icon: Files },
           { href: "/admin/staff", label: "Staff", icon: Users },
           { href: "/admin/settings", label: "Setup", icon: Settings2 },
@@ -46,6 +47,8 @@ export function AppShell({ role, email, fullName, children }: Props) {
       : pathname === "/profile" || pathname === "/staff/profile" ? "My profile"
         : pathname === "/verify" ? "Document verification"
           : pathname === "/admin/staff" ? "Staff accounts"
+            : pathname === "/admin/residents" ? "Resident profiles"
+              : pathname.startsWith("/admin/residents/") ? "Resident profile"
             : pathname === "/admin/settings" ? "Barangay setup"
               : pathname === "/admin/activity" ? "Activity log"
                 : pathname === "/staff" ? "Request queue"
@@ -126,7 +129,7 @@ export function AppShell({ role, email, fullName, children }: Props) {
         <p className="sidebar-label mb-2 px-3 text-[9px] font-bold tracking-[.12em] text-[#929d95]">WORKSPACE</p>
         <nav aria-label="Pages" className="flex flex-col gap-1">
           {nav.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active = pathname === href || (href === "/admin/residents" && pathname.startsWith(`${href}/`));
             return (
               <Link aria-current={active ? "page" : undefined} className={`nav-link ${active ? "active" : ""}`} href={href} key={href} onClick={() => setMobileMenuOpen(false)}>
                 <Icon size={17} strokeWidth={1.8} />

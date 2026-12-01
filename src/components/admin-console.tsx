@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Check, CircleAlert, FileCog, LoaderCircle, LockKeyhole, Plus, RefreshCw, ShieldCheck, UserCheck, UserRoundX, Users } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
+import { AdminResidentsList } from "@/components/admin-residents";
 
 type Staff = { id: string; email: string; isActive: boolean; createdAt: string };
 type Settings = {
@@ -26,27 +27,31 @@ type Audit = {
   target: { kind: string; label: string };
 };
 type Verification = { id: string; isAuthentic: boolean; tokenHash: string; verifiedAt: string };
-type AdminSection = "overview" | "staff" | "settings" | "activity";
+type ResidentSummary = { accountCount: number; profileChangeCount: number };
+type AdminSection = "overview" | "staff" | "settings" | "activity" | "residents";
 type AdminData = {
   staff?: Staff[];
   settings?: Settings;
   audit?: Audit[];
   verifications?: Verification[];
   adminActionCount?: number;
+  residentSummary?: ResidentSummary;
 };
 type AdminEndpointResponse =
   | { staff: Staff[] }
   | Settings
-  | { audit: Audit[]; verifications: Verification[]; adminActionCount: number };
+  | { audit: Audit[]; verifications: Verification[]; adminActionCount: number }
+  | ResidentSummary;
 
 async function fetchAdminData(section: AdminSection, signal?: AbortSignal): Promise<AdminData> {
   const endpoints = section === "overview"
-    ? ["staff", "settings", "audit"] as const
+    ? ["staff", "settings", "audit", "residentSummary"] as const
     : section === "staff" ? ["staff"] as const
       : section === "settings" ? ["settings"] as const
-        : ["audit"] as const;
+        : section === "activity" ? ["audit"] as const
+          : [] as const;
   const responses = await Promise.all(endpoints.map((endpoint) =>
-    fetch(`/api/v1/admin/${endpoint}`, { cache: "no-store", signal }),
+    fetch(endpoint === "residentSummary" ? "/api/v1/admin/residents/summary" : `/api/v1/admin/${endpoint}`, { cache: "no-store", signal }),
   ));
   const results = await Promise.all(responses.map(async (response) => {
     if (!response.ok) throw new Error("The administration data could not be loaded.");
@@ -59,10 +64,12 @@ async function fetchAdminData(section: AdminSection, signal?: AbortSignal): Prom
       if ("staff" in result) data.staff = result.staff;
     } else if (endpoint === "settings") {
       if ("certificateValidityDays" in result) data.settings = result;
-    } else if ("audit" in result) {
+    } else if (endpoint === "audit" && "audit" in result) {
       data.audit = result.audit;
       data.verifications = result.verifications;
       data.adminActionCount = result.adminActionCount;
+    } else if (endpoint === "residentSummary" && "accountCount" in result) {
+      data.residentSummary = result;
     }
   }
   return data;
@@ -85,6 +92,8 @@ const auditActionLabels: Record<string, string> = {
   STAFF_ACCOUNT_ENABLED: "Staff account enabled",
   STAFF_ACCOUNT_DISABLED: "Staff account disabled",
   BARANGAY_SETTINGS_UPDATED: "Barangay certificate settings updated",
+  RESIDENT_PROFILE_UPDATED: "Resident profile updated",
+  RESIDENT_PROFILE_VIEWED: "Resident profile viewed",
 };
 
 export function AdminConsole({
@@ -92,13 +101,14 @@ export function AdminConsole({
   section = "overview",
 }: {
   email: string;
-  section?: "overview" | "staff" | "settings" | "activity";
+  section?: "overview" | "staff" | "settings" | "activity" | "residents";
 }) {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [settings, setSettings] = useState<Settings>(emptySettings);
   const [audit, setAudit] = useState<Audit[]>([]);
   const [verifications, setVerifications] = useState<Verification[]>([]);
   const [adminActionCount, setAdminActionCount] = useState(0);
+  const [residentSummary, setResidentSummary] = useState<ResidentSummary>({ accountCount: 0, profileChangeCount: 0 });
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPassword, setStaffPassword] = useState("");
   const [loading, setLoading] = useState(true);
@@ -116,6 +126,7 @@ export function AdminConsole({
       if (data.audit) setAudit(data.audit);
       if (data.verifications) setVerifications(data.verifications);
       if (data.adminActionCount !== undefined) setAdminActionCount(data.adminActionCount);
+      if (data.residentSummary) setResidentSummary(data.residentSummary);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The administration data could not be loaded.");
     } finally { setLoading(false); }
@@ -130,6 +141,7 @@ export function AdminConsole({
         if (data.audit) setAudit(data.audit);
         if (data.verifications) setVerifications(data.verifications);
         if (data.adminActionCount !== undefined) setAdminActionCount(data.adminActionCount);
+        if (data.residentSummary) setResidentSummary(data.residentSummary);
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "The administration data could not be loaded.");
@@ -235,7 +247,7 @@ export function AdminConsole({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="eyebrow">ADMIN WORKSPACE</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] sm:text-[34px]">{section === "overview" ? "Administration" : section === "staff" ? "Staff accounts" : section === "settings" ? "Barangay setup" : "Activity log"}</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">{section === "overview" ? "Manage staff access, certificates, and activity." : section === "staff" ? "Create and manage staff access." : section === "settings" ? "Manage official details used on issued certificates." : "Review administrative actions and document verification activity."}</p></div>
+        <div><p className="eyebrow">ADMIN WORKSPACE</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] sm:text-[34px]">{section === "overview" ? "Administration" : section === "staff" ? "Staff accounts" : section === "settings" ? "Barangay setup" : section === "residents" ? "Resident profiles" : "Activity log"}</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">{section === "overview" ? "Manage staff access, resident profiles, and activity." : section === "staff" ? "Create and manage staff access." : section === "settings" ? "Manage official details used on issued certificates." : section === "residents" ? "Find resident accounts and review their full profiles." : "Review administrative actions and document verification activity."}</p></div>
         <button aria-busy={loading} className="button-secondary" disabled={loading} onClick={() => { setError(""); setLoading(true); void load(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={14} /> Refresh data</button>
       </div>
       {section === "overview" && <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#e5ebe4] bg-[#f1f5f0] px-4 py-3">
@@ -245,8 +257,10 @@ export function AdminConsole({
       {error && <p aria-live="polite" className="mt-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[12px] text-[#a14d3d]">{error}</p>}
       {notice && <p aria-live="polite" className="mt-4 flex items-center gap-2 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[12px] text-[#3d754e]"><Check size={14} />{notice}</p>}
 
-      {section === "overview" && <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      {section === "overview" && <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {[
+          { label: "Accounts created", value: residentSummary.accountCount, icon: Users },
+          { label: "Resident profile changes", value: residentSummary.profileChangeCount, icon: UserCheck },
           { label: "Staff accounts", value: staff.length, icon: Users },
           { label: "Verification scans", value: verifications.length, icon: ShieldCheck },
           { label: "Logged admin actions", value: adminActionCount, icon: Activity },
@@ -255,9 +269,10 @@ export function AdminConsole({
 
       {section === "overview" && <section className="mt-6">
         <div className="mb-3"><p className="eyebrow">QUICK ACCESS</p><h2 className="mt-1 text-[18px] font-semibold tracking-tight text-[#2c4034]">Manage your workspace</h2></div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {[
             { href: "/staff", title: "Request queue", detail: "Review applications and issue documents", icon: ShieldCheck },
+            { href: "/admin/residents", title: "Resident profiles", detail: "Search and review resident information", icon: Users },
             { href: "/admin/staff", title: "Staff accounts", detail: "Manage access to the staff workspace", icon: Users },
             { href: "/admin/settings", title: "Barangay setup", detail: "Update official certificate details", icon: FileCog },
             { href: "/admin/activity", title: "Activity log", detail: "Review administrative and verification events", icon: Activity },
@@ -326,6 +341,8 @@ export function AdminConsole({
             </div>
           </section>
       </div>}
+
+      {section === "residents" && <div className="mt-6"><AdminResidentsList /></div>}
     </>
   );
 }

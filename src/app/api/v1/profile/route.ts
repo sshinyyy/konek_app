@@ -55,8 +55,8 @@ export async function PATCH(request: Request) {
     const value = parsed.data;
     const fullName = formatResidentName(value);
     const address = formatResidentAddress(value);
-    const profile = await withRlsContext(session, (tx) =>
-      tx.residentProfile.update({
+    const updatedAt = await withRlsContext(session, async (tx) => {
+      const profile = await tx.residentProfile.update({
         where: { userId: session.userId },
         data: {
           fullNameEncrypted: encrypt(fullName),
@@ -77,10 +77,19 @@ export async function PATCH(request: Request) {
           civilStatusEncrypted: encrypt(value.civilStatus),
           genderEncrypted: encrypt(value.gender),
         },
-        select: { updatedAt: true },
-      }),
-    );
-    return Response.json({ updatedAt: profile.updatedAt });
+        select: { id: true, updatedAt: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: session.userId,
+          action: "RESIDENT_PROFILE_UPDATED",
+          entity: "ResidentProfile",
+          entityId: profile.id,
+        },
+      });
+      return profile.updatedAt;
+    });
+    return Response.json({ updatedAt });
   } catch (error) {
     return errorResponse(error);
   }
