@@ -31,6 +31,7 @@ const documentNames: Record<string, string> = {
   BARANGAY_CLEARANCE: "Barangay clearance",
   CERTIFICATE_OF_RESIDENCY: "Certificate of residency",
   BARANGAY_ID: "Barangay ID",
+  CERTIFICATE_OF_INDIGENCY: "Certificate of indigency",
 };
 
 const statusStyles: Record<ResidentRequest["status"], string> = {
@@ -254,6 +255,7 @@ export function ResidentDashboard({
                   <option value="BARANGAY_CLEARANCE">Barangay clearance</option>
                   <option value="CERTIFICATE_OF_RESIDENCY">Certificate of residency</option>
                   <option value="BARANGAY_ID">Barangay ID</option>
+                  <option value="CERTIFICATE_OF_INDIGENCY">Certificate of indigency</option>
                 </select>
               </label>
               <label className="text-[12px] font-semibold text-[#4d5b53]">Purpose of request

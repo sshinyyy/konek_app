@@ -1,4 +1,5 @@
 import { UserRole } from "@prisma/client";
+import type { DocumentType } from "@prisma/client";
 import { decrypt } from "@/lib/crypto";
 import type { Session } from "@/lib/session-token";
 import { withRlsContext } from "@/lib/rls";
@@ -8,7 +9,7 @@ export type RequestPageData = {
   requests: {
     id: string;
     referenceNo: string;
-    type: "BARANGAY_CLEARANCE" | "CERTIFICATE_OF_RESIDENCY" | "BARANGAY_ID";
+    type: DocumentType;
     status: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "ISSUED";
     purpose: string;
     remarks: string | null;
@@ -33,7 +34,7 @@ export type RequestPageData = {
 function serializeRequest(request: {
   id: string;
   referenceNo: string;
-  type: "BARANGAY_CLEARANCE" | "CERTIFICATE_OF_RESIDENCY" | "BARANGAY_ID";
+  type: DocumentType;
   status: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "ISSUED";
   purpose: string;
   remarks: string | null;

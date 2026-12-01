@@ -22,6 +22,7 @@ const titles: Record<string, string> = {
   BARANGAY_CLEARANCE: "Barangay clearance",
   CERTIFICATE_OF_RESIDENCY: "Certificate of residency",
   BARANGAY_ID: "Barangay ID",
+  CERTIFICATE_OF_INDIGENCY: "Certificate of indigency",
 };
 const badge: Record<Row["status"], string> = {
   PENDING: "bg-[#fff4df] text-[#986c21]",

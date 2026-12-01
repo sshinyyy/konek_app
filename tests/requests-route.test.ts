@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { groupBy, findMany } = vi.hoisted(() => ({
+const { groupBy, findMany, createRequest, createAudit } = vi.hoisted(() => ({
   groupBy: vi.fn(),
   findMany: vi.fn(),
+  createRequest: vi.fn(),
+  createAudit: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -17,11 +19,14 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/rls", () => ({
   withRlsContext: (
     _session: unknown,
-    callback: (tx: { documentRequest: { groupBy: typeof groupBy; findMany: typeof findMany } }) => unknown,
-  ) => callback({ documentRequest: { groupBy, findMany } }),
+    callback: (tx: {
+      documentRequest: { groupBy: typeof groupBy; findMany: typeof findMany; create: typeof createRequest };
+      auditLog: { create: typeof createAudit };
+    }) => unknown,
+  ) => callback({ documentRequest: { groupBy, findMany, create: createRequest }, auditLog: { create: createAudit } }),
 }));
 
-import { GET } from "@/app/api/v1/requests/route";
+import { GET, POST } from "@/app/api/v1/requests/route";
 
 describe("GET /api/v1/requests", () => {
   beforeEach(() => {
@@ -52,5 +57,50 @@ describe("GET /api/v1/requests", () => {
     expect(body).not.toHaveProperty("counts");
     expect(body).not.toHaveProperty("totalCount");
     expect(body).toMatchObject({ requests: [], nextPage: null });
+  });
+});
+
+describe("POST /api/v1/requests", () => {
+  beforeEach(() => {
+    createRequest.mockReset().mockResolvedValue({
+      id: "request-id",
+      referenceNo: "BR-2026-1234",
+      type: "CERTIFICATE_OF_INDIGENCY",
+      status: "PENDING",
+      submittedAt: new Date("2026-12-01T10:00:00.000Z"),
+    });
+    createAudit.mockReset().mockResolvedValue({});
+  });
+
+  it("accepts a resident request for a Certificate of Indigency", async () => {
+    const response = await POST(new Request("https://barangay.example.test/api/v1/requests", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://barangay.example.test",
+      },
+      body: JSON.stringify({
+        type: "CERTIFICATE_OF_INDIGENCY",
+        purpose: "Medical assistance application",
+      }),
+    }));
+
+    expect(response.status).toBe(201);
+    expect(createRequest).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        residentId: "resident-id",
+        type: "CERTIFICATE_OF_INDIGENCY",
+        purpose: "Medical assistance application",
+      }),
+      select: { id: true, referenceNo: true, type: true, status: true, submittedAt: true },
+    });
+    expect(createAudit).toHaveBeenCalledWith({
+      data: {
+        actorId: "resident-id",
+        action: "DOCUMENT_REQUEST_SUBMITTED",
+        entity: "DocumentRequest",
+        entityId: "request-id",
+      },
+    });
   });
 });

@@ -64,7 +64,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 
 | Route | Access | Purpose |
 | --- | --- | --- |
-| `/` | Resident | Profile summary, request submission, requirements upload, status tracking, receipt and issued-document downloads |
+| `/` | Resident | Profile summary, request submission (including Certificate of Indigency), requirements upload, status tracking, receipt and issued-document downloads |
 | `/staff` | Staff / admin | Resident verification, request review, rejection remarks, PDF/QR issuance, audit logging |
 | `GET/PATCH /api/v1/staff/profile` | Staff / admin | Read or update the signed-in staff member's own profile |
 | `/admin` | Admin | Account and resident profile-change counts, staff account management, barangay setup, activity review |

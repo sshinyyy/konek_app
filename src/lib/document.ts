@@ -9,6 +9,7 @@ const labels: Record<DocumentType, string> = {
   BARANGAY_CLEARANCE: "BARANGAY CLEARANCE",
   CERTIFICATE_OF_RESIDENCY: "CERTIFICATE OF RESIDENCY",
   BARANGAY_ID: "BARANGAY IDENTIFICATION",
+  CERTIFICATE_OF_INDIGENCY: "CERTIFICATE OF INDIGENCY",
 };
 
 function wrapText(text: string, font: Awaited<ReturnType<PDFDocument["embedFont"]>>, size: number, maxWidth: number) {
