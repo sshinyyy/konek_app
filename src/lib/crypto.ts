@@ -24,7 +24,7 @@ export function encrypt(value: string): string {
 
 export function decrypt(value: string): string {
   const [iv, authTag, ciphertext] = value.split(".");
-  if (!iv || !authTag || !ciphertext) throw new Error("Encrypted value has an invalid format");
+  if (!iv || !authTag || ciphertext === undefined) throw new Error("Encrypted value has an invalid format");
   const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(iv, "base64url"));
   decipher.setAuthTag(Buffer.from(authTag, "base64url"));
   return Buffer.concat([

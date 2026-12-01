@@ -104,17 +104,9 @@ export function ProfileForm({ email }: { email: string }) {
             <fieldset className="space-y-3 rounded-xl border border-[#e8ede8] p-3.5">
               <legend className="px-1 text-[12px] font-semibold text-[#4d5b53]">Address</legend>
               <div className="grid gap-4 sm:grid-cols-2">
-                {legacyAddress && <>
-                  <label className={label}>House / Building / Unit No.:<input autoComplete="address-line1" className="field mt-1.5" onChange={(event) => update("houseNumber", event.target.value)} required value={form.houseNumber} /></label>
-                  <label className={label}>Street:<input className="field mt-1.5" onChange={(event) => update("street", event.target.value)} required value={form.street} /></label>
-                </>}
                 <label className={label}>Purok / Sitio:<input className="field mt-1.5" onChange={(event) => update("purokSitio", event.target.value)} required value={form.purokSitio} /></label>
                 <label className={label}>Barangay:<input autoComplete="address-level3" className="field mt-1.5" onChange={(event) => update("barangay", event.target.value)} required value={form.barangay} /></label>
                 <label className={label}>City / Municipality:<input autoComplete="address-level2" className="field mt-1.5" onChange={(event) => update("cityMunicipality", event.target.value)} required value={form.cityMunicipality} /></label>
-                {legacyAddress && <>
-                  <label className={label}>Province:<input autoComplete="address-level1" className="field mt-1.5" onChange={(event) => update("province", event.target.value)} required value={form.province} /></label>
-                  <label className={label}>Postal code:<input autoComplete="postal-code" className="field mt-1.5" inputMode="numeric" maxLength={4} onChange={(event) => update("postalCode", event.target.value)} pattern="[0-9]{4}" required value={form.postalCode} /></label>
-                </>}
               </div>
             </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">
