@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDownToLine, ArrowRight, Check, Clock3, FileCheck2, Files, LoaderCircle, RefreshCw, Search, ShieldCheck, UserRound, X } from "lucide-react";
 import { requestStatusLabels } from "@/lib/request-presentation";
 import { readJsonResponse } from "@/lib/client-response";
@@ -46,12 +47,15 @@ export function StaffDashboard({
   initialProfile,
   section = "dashboard",
   initialPage,
+  isAdministrator = false,
 }: {
   staffName: string;
   initialProfile: StaffProfile;
   section?: "dashboard" | "profile";
   initialPage?: RequestPageData;
+  isAdministrator?: boolean;
 }) {
+  const router = useRouter();
   const [rows, setRows] = useState<Row[]>(initialPage?.requests ?? []);
   const [profile, setProfile] = useState(initialProfile);
   const [selected, setSelected] = useState<Row | null>(null);
@@ -174,9 +178,10 @@ export function StaffDashboard({
       });
       const body = await readJsonResponse<{ error?: string }>(response, "Your staff profile could not be saved.");
       if (!response.ok) throw new Error(body.error ?? "Your staff profile could not be saved.");
-      setNotice("Your staff profile has been saved.");
+      setNotice(`Your ${isAdministrator ? "administrator" : "staff"} profile has been saved.`);
+      router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your staff profile could not be saved.");
+      setError(reason instanceof Error ? reason.message : `Your ${isAdministrator ? "administrator" : "staff"} profile could not be saved.`);
     } finally {
       setSavingProfile(false);
     }
@@ -185,7 +190,7 @@ export function StaffDashboard({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="eyebrow">{section === "dashboard" ? "REQUEST PROCESSING" : "STAFF WORKSPACE"}</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] sm:text-[34px]">{section === "dashboard" ? hasDisplayName ? `Good day, ${staffName.split(" ")[0]}.` : "Staff workspace" : "Your staff profile"}</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">{section === "dashboard" ? "Review resident requests and issue verified documents." : "Manage the staff details shown in your workspace."}</p></div>
+        <div><p className="eyebrow">{section === "dashboard" ? "REQUEST PROCESSING" : isAdministrator ? "ADMIN ACCOUNT" : "STAFF WORKSPACE"}</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] sm:text-[34px]">{section === "dashboard" ? hasDisplayName ? `Good day, ${staffName.split(" ")[0]}.` : "Staff workspace" : `Your ${isAdministrator ? "administrator" : "staff"} profile`}</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">{section === "dashboard" ? "Review resident requests and issue verified documents." : `Manage the details shown in your ${isAdministrator ? "administrator" : "staff"} account.`}</p></div>
         {section === "dashboard" && <button aria-busy={loading} className="button-secondary" disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={14} /> Refresh queue</button>}
       </div>
 
@@ -201,14 +206,14 @@ export function StaffDashboard({
       {section === "profile" && <section className="card mt-6 max-w-[820px] p-5 sm:p-7">
         <div className="mb-4 flex items-start gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><UserRound size={17} /></span>
-          <div><p className="eyebrow">YOUR ACCOUNT</p><h2 className="mt-1 text-[16px] font-semibold">Staff profile</h2><p className="mt-1 text-[11px] text-[#87928a]">Add the details shown in your staff workspace.</p></div>
+          <div><p className="eyebrow">YOUR ACCOUNT</p><h2 className="mt-1 text-[16px] font-semibold">{isAdministrator ? "Administrator profile" : "Staff profile"}</h2><p className="mt-1 text-[11px] text-[#87928a]">Add the details shown in your {isAdministrator ? "administrator" : "staff"} account.</p></div>
         </div>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={saveProfile}>
           <label className="text-[11px] font-semibold text-[#536157]">Full name
             <input autoComplete="name" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={150} minLength={2} onChange={(event) => setProfile((current) => ({ ...current, fullName: event.target.value }))} required value={profile.fullName} />
           </label>
           <label className="text-[11px] font-semibold text-[#536157]">Job title
-            <input autoComplete="organization-title" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={150} minLength={2} onChange={(event) => setProfile((current) => ({ ...current, jobTitle: event.target.value }))} placeholder="e.g. Barangay Secretary" required value={profile.jobTitle} />
+            <input autoComplete="organization-title" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={150} minLength={2} onChange={(event) => setProfile((current) => ({ ...current, jobTitle: event.target.value }))} placeholder={isAdministrator ? "e.g. Barangay Administrator" : "e.g. Barangay Secretary"} required value={profile.jobTitle} />
           </label>
           <label className="text-[11px] font-semibold text-[#536157]">Contact number
             <input autoComplete="tel" className="field mt-1.5 min-h-[38px] text-[11px]" onChange={(event) => setProfile((current) => ({ ...current, phone: event.target.value }))} pattern="\+?[0-9 ()-]{7,20}" placeholder="+63 9XX XXX XXXX" required value={profile.phone} />

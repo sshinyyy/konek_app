@@ -44,7 +44,7 @@ export function AppShell({ role, email, fullName, children }: Props) {
         ];
   const pageTitle = pathname === "/" ? "Overview"
     : pathname === "/requests" ? "My requests"
-      : pathname === "/profile" || pathname === "/staff/profile" ? "My profile"
+      : pathname === "/profile" || pathname === "/staff/profile" || pathname === "/admin/profile" ? "My profile"
         : pathname === "/verify" ? "Document verification"
           : pathname === "/admin/staff" ? "Staff accounts"
             : pathname === "/admin/residents" ? "Resident profiles"
@@ -169,6 +169,13 @@ export function AppShell({ role, email, fullName, children }: Props) {
                 <ChevronDown aria-hidden="true" className="text-[#748279] transition-transform group-open:rotate-180" size={14} />
               </summary>
               <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-52 rounded-xl border border-[#e4eae3] bg-white p-2 shadow-lg">
+                <Link
+                  className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-[#58675e] transition-colors hover:bg-[#f7faf6] hover:text-[#145b43]"
+                  href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"}
+                >
+                  <UserRound size={15} />
+                  <span>Edit profile</span>
+                </Link>
                 <button aria-busy={signingOut} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-[12px] font-medium text-[#58675e] transition-colors hover:bg-[#f7faf6] hover:text-[#145b43] disabled:opacity-60" disabled={signingOut} onClick={signOut} type="button">
                   {signingOut ? <LoaderCircle className="animate-spin" size={15} /> : <LogOut size={15} />}
                   <span>{signingOut ? "Signing out…" : "Sign out"}</span>
