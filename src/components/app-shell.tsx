@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BadgeCheck, Files, LayoutDashboard, LoaderCircle, LogOut, Menu, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { Activity, BadgeCheck, ChevronDown, Files, LayoutDashboard, LoaderCircle, LogOut, Menu, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type Props = {
@@ -57,6 +57,7 @@ export function AppShell({ role, email, fullName, children }: Props) {
   const section = role === "ADMIN" ? "System administration"
     : role === "STAFF" ? "Staff workspace"
       : "Resident portal";
+  const initials = fullName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -138,20 +139,6 @@ export function AppShell({ role, email, fullName, children }: Props) {
             );
           })}
         </nav>
-        <div className="sidebar-footer mt-auto border-t border-[#edf0ed] pt-4">
-          <div className="mb-4 flex items-center gap-3 px-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eff3ed] text-[11px] font-bold text-[#486658]">
-              {fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[12px] font-semibold text-[#34443b]">{fullName}</span>
-              <span className="block truncate text-[11px] text-[#8a948e]">{email}</span>
-            </span>
-          </div>
-          <button aria-busy={signingOut} className="nav-link w-full cursor-pointer bg-transparent text-left" disabled={signingOut} onClick={signOut} type="button">
-            {signingOut ? <LoaderCircle className="animate-spin" size={16} /> : <LogOut size={16} />}<span>{signingOut ? "Signing out…" : "Sign out"}</span>
-          </button>
-        </div>
       </aside>
       <div className="main-area">
         <header className="topbar">
@@ -172,6 +159,22 @@ export function AppShell({ role, email, fullName, children }: Props) {
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-2 text-[11px] font-medium text-[#64756b] sm:flex"><span className="h-2 w-2 rounded-full bg-[#59a77a]" /> Secure services</span>
+            <details className="group relative">
+              <summary aria-label={`Account options for ${fullName}`} className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-[#e4eae3] bg-white py-1 pl-1.5 pr-2 text-left transition-colors hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f9077] [&::-webkit-details-marker]:hidden">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#eff3ed] text-[10px] font-bold text-[#486658]">{initials}</span>
+                <span className="hidden min-w-0 sm:block">
+                  <span className="block max-w-[140px] truncate text-[11px] font-semibold text-[#34443b]">{fullName}</span>
+                  <span className="block max-w-[140px] truncate text-[10px] text-[#8a948e]">{email}</span>
+                </span>
+                <ChevronDown aria-hidden="true" className="text-[#748279] transition-transform group-open:rotate-180" size={14} />
+              </summary>
+              <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-52 rounded-xl border border-[#e4eae3] bg-white p-2 shadow-lg">
+                <button aria-busy={signingOut} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-[12px] font-medium text-[#58675e] transition-colors hover:bg-[#f7faf6] hover:text-[#145b43] disabled:opacity-60" disabled={signingOut} onClick={signOut} type="button">
+                  {signingOut ? <LoaderCircle className="animate-spin" size={15} /> : <LogOut size={15} />}
+                  <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+                </button>
+              </div>
+            </details>
           </div>
         </header>
         {signOutError && <p aria-live="polite" className="mx-5 mt-3 rounded-md bg-[#fff5f2] px-3 py-2 text-[11px] text-[#a14d3d]">{signOutError}</p>}
