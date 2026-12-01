@@ -46,6 +46,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 ## Security and privacy controls
 
 - Resident profile name, date of birth, address, phone, civil status, and issued-recipient name are encrypted with AES-256-GCM before persistence. Passwords use bcrypt. Do not rotate `DATA_ENCRYPTION_KEY` without an audited data re-encryption plan and recoverable key backup.
+- Resident registration requires Purok/Sitio, Barangay, and City/Municipality; house/unit, street, province, and postal code are optional. Resident mobile numbers use 11 digits.
 - Staff profile names and contact numbers are encrypted with AES-256-GCM; staff can update their own name, job title, and contact number in the staff workspace.
 - Sessions are short-lived signed HTTP-only, `SameSite=Strict` cookies. Roles are assigned server-side; public registration can only create resident accounts. Staff and administrators are provisioned by administrators or the one-time seed.
 - Every protected server request rechecks that the account is active and that its stored role still matches the session, so disabling an account or changing its role invalidates the old session on its next server request. The Next.js Proxy performs only an optimistic token check; authorization is enforced again by server pages and API handlers.

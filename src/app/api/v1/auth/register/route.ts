@@ -16,7 +16,7 @@ const schema = residentIdentityAddressSchema.extend({
   email: z.email().max(320),
   password: z.string().min(12).max(128),
   dateOfBirth: z.iso.date(),
-  phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/),
+  phone: z.string().trim().regex(/^\d{11}$/),
   civilStatus: z.enum(["Single", "Married", "Widowed", "Separated"]),
   privacyAcknowledged: z.literal(true),
 });

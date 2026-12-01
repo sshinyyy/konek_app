@@ -81,7 +81,7 @@ function AuthFormContent({ mode }: { mode: "login" | "register" }) {
               {isRegister
                 ? step === 1
                   ? "Access secure, convenient barangay services online."
-                  : "Add your full legal name and complete home address so barangay documents can be prepared accurately. Review the privacy notice below."
+                  : "Add your full legal name and address details so barangay documents can be prepared accurately. Review the privacy notice below."
                 : "Manage your requests and documents in one place."}
             </p>
         </div>
@@ -92,8 +92,10 @@ function AuthFormContent({ mode }: { mode: "login" | "register" }) {
                   <label className={labelClass}>First Name:<input autoComplete="given-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("firstName", event.target.value)} required value={form.firstName} /></label>
                   <label className={labelClass}>Last Name:<input autoComplete="family-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("lastName", event.target.value)} required value={form.lastName} /></label>
                 </div>
-                <label className={labelClass}>Middle Name: <span className="font-normal text-[#8b968f]">(optional)</span><input autoComplete="additional-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("middleName", event.target.value)} value={form.middleName} /></label>
-                <label className={`${labelClass} block w-full sm:w-1/2`}>Suffix <span className="font-normal text-[#8b968f]">(optional; choose or type your own)</span><input autoComplete="honorific-suffix" className={`${inputClass} mt-1.5`} list="resident-suffix-options" maxLength={20} onChange={(event) => update("suffix", event.target.value)} value={form.suffix} /><datalist id="resident-suffix-options">{["Jr.", "Sr.", "II", "III", "IV", "V"].map((suffix) => <option key={suffix} value={suffix} />)}</datalist></label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className={labelClass}>Middle Name: <span className="font-normal text-[#8b968f]">(optional)</span><input autoComplete="additional-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("middleName", event.target.value)} value={form.middleName} /></label>
+                  <label className={labelClass}>Suffix <span className="font-normal text-[#8b968f]">(optional; choose or type your own)</span><input autoComplete="honorific-suffix" className={`${inputClass} mt-1.5`} list="resident-suffix-options" maxLength={20} onChange={(event) => update("suffix", event.target.value)} value={form.suffix} /><datalist id="resident-suffix-options">{["Jr.", "Sr.", "II", "III", "IV", "V"].map((suffix) => <option key={suffix} value={suffix} />)}</datalist></label>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <label className={labelClass}>Date of birth<input className={`${inputClass} mt-1.5`} onChange={(event) => update("dateOfBirth", event.target.value)} required type="date" value={form.dateOfBirth} /></label>
                   <label className={labelClass}>Civil status<select className={`${inputClass} mt-1.5`} onChange={(event) => update("civilStatus", event.target.value)} value={form.civilStatus}>
@@ -101,18 +103,14 @@ function AuthFormContent({ mode }: { mode: "login" | "register" }) {
                   </select></label>
                 </div>
                 <fieldset className="space-y-3 rounded-xl border border-[#e8ede8] p-3.5">
-                  <legend className="px-1 text-[12px] font-semibold text-[#4d5b53]">Complete home address</legend>
+                  <legend className="px-1 text-[12px] font-semibold text-[#4d5b53]">Address</legend>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className={labelClass}>House / Building / Unit No.:<input autoComplete="address-line1" className={`${inputClass} mt-1.5`} onChange={(event) => update("houseNumber", event.target.value)} required value={form.houseNumber} /></label>
-                    <label className={labelClass}>Street:<input className={`${inputClass} mt-1.5`} onChange={(event) => update("street", event.target.value)} required value={form.street} /></label>
                     <label className={labelClass}>Purok / Sitio:<input className={`${inputClass} mt-1.5`} onChange={(event) => update("purokSitio", event.target.value)} required value={form.purokSitio} /></label>
                     <label className={labelClass}>Barangay:<input autoComplete="address-level3" className={`${inputClass} mt-1.5`} onChange={(event) => update("barangay", event.target.value)} required value={form.barangay} /></label>
                     <label className={labelClass}>City / Municipality:<input autoComplete="address-level2" className={`${inputClass} mt-1.5`} onChange={(event) => update("cityMunicipality", event.target.value)} required value={form.cityMunicipality} /></label>
-                    <label className={labelClass}>Province:<input autoComplete="address-level1" className={`${inputClass} mt-1.5`} onChange={(event) => update("province", event.target.value)} required value={form.province} /></label>
-                    <label className={labelClass}>Postal code:<input autoComplete="postal-code" className={`${inputClass} mt-1.5`} inputMode="numeric" maxLength={4} pattern="[0-9]{4}" required value={form.postalCode} onChange={(event) => update("postalCode", event.target.value)} /></label>
                   </div>
                 </fieldset>
-                <label className={labelClass}>Mobile number<input autoComplete="tel" className={`${inputClass} mt-1.5`} onChange={(event) => update("phone", event.target.value)} placeholder="+63 9XX XXX XXXX" required value={form.phone} /></label>
+                <label className={labelClass}>Mobile number<input autoComplete="tel" className={`${inputClass} mt-1.5`} inputMode="numeric" maxLength={11} onChange={(event) => update("phone", event.target.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="09XXXXXXXXX" required type="tel" value={form.phone} /></label>
                 <label className="flex cursor-pointer items-start gap-2.5 text-[11px] leading-5 text-[#69766e]">
                   <input checked={privacyAcknowledged} className="mt-1 accent-[#145b43]" onChange={(event) => setPrivacyAcknowledged(event.target.checked)} required type="checkbox" />
                   <span>I have read the <Link className="font-semibold text-[#145b43] underline" href="/privacy" rel="noopener noreferrer" target="_blank">Barangay Privacy Notice</Link> and understand how my information will be used.</span>

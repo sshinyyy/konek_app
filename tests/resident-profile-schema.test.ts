@@ -14,7 +14,7 @@ const validProfile = {
   cityMunicipality: "Dapitan City",
   province: "Zamboanga del Norte",
   postalCode: "7101",
-  phone: "+63 912 345 6789",
+  phone: "09123456789",
   civilStatus: "Single",
 };
 
@@ -28,9 +28,22 @@ describe("resident profile schema", () => {
     expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Other" }).success).toBe(false);
   });
 
-  it("requires specific address components and a four-digit postal code", () => {
-    expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", street: "" }).success).toBe(false);
+  it("requires core address components while allowing the other address parts to be omitted", () => {
+    expect(residentProfileSchema.safeParse({
+      ...validProfile,
+      houseNumber: "",
+      street: "",
+      province: "",
+      postalCode: "",
+      gender: "Male",
+    }).success).toBe(true);
+    expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", purokSitio: "" }).success).toBe(false);
     expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", postalCode: "710" }).success).toBe(false);
+  });
+
+  it("requires an 11-digit mobile number", () => {
+    expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", phone: "0912345678" }).success).toBe(false);
+    expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", phone: "+639123456789" }).success).toBe(false);
   });
 
   it("formats the entered name and detailed address for existing document workflows", () => {
@@ -38,6 +51,16 @@ describe("resident profile schema", () => {
     expect(formatResidentAddress(validProfile)).toBe(
       "12, Barangay Road, Purok 1, Barangay Banonong, Dapitan City, Zamboanga del Norte 7101",
     );
+  });
+
+  it("omits blank optional address parts when formatting an address", () => {
+    expect(formatResidentAddress({
+      ...validProfile,
+      houseNumber: "",
+      street: "",
+      province: "",
+      postalCode: "",
+    })).toBe("Purok 1, Barangay Banonong, Dapitan City");
   });
 
   it("includes an optional suffix in the formatted resident name", () => {
