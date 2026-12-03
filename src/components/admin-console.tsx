@@ -361,6 +361,13 @@ export function AdminConsole({
       {section === "staff" && <div className="mt-6 max-w-[900px]">
           <section className="card p-5" id="staff">
             <div className="mb-4 flex items-start gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><Users size={17} /></span><div><p className="eyebrow">ACCESS CONTROL</p><h2 className="mt-1 text-[16px] font-semibold">Staff accounts</h2></div></div>
+            <Link className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#dfe8df] bg-white p-3 transition-colors hover:border-[#b8cdbb] hover:bg-[#fbfcfa]" href="/admin/administrator-account">
+              <span className="flex min-w-0 items-start gap-2.5">
+                <ShieldCheck className="mt-0.5 shrink-0 text-[#658772]" size={16} />
+                <span><span className="block text-[11px] font-semibold text-[#46584b]">Administrator account setup</span><span className="mt-0.5 block text-[10px] leading-4 text-[#849087]">Read about secure provisioning for administrator access.</span></span>
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-[10px] font-semibold text-[#557760]">View</span>
+            </Link>
             <form className="space-y-2.5 rounded-lg bg-[#f8faf7] p-3" onSubmit={createStaff}>
               <p className="text-[10px] font-semibold text-[#69766d]">Add a staff member</p>
               <input autoComplete="off" className="field min-h-[37px] text-[11px]" onChange={(event) => setStaffEmail(event.target.value)} placeholder="Staff email address" required type="email" value={staffEmail} />

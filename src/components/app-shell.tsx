@@ -47,6 +47,7 @@ export function AppShell({ role, email, fullName, children }: Props) {
       : pathname === "/profile" || pathname === "/staff/profile" || pathname === "/admin/profile" ? "My profile"
         : pathname === "/verify" ? "Document verification"
           : pathname === "/admin/staff" ? "Staff accounts"
+            : pathname === "/admin/administrator-account" ? "Administrator account setup"
             : pathname === "/admin/residents" ? "Resident profiles"
               : pathname.startsWith("/admin/residents/") ? "Resident profile"
             : pathname === "/admin/settings" ? "Barangay setup"

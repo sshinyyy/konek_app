@@ -44,5 +44,8 @@ describe("role-based path checks", () => {
     expect(roleCanAccessPath("RESIDENT", "/admin")).toBe(false);
     expect(roleCanAccessPath("STAFF", "/admin")).toBe(false);
     expect(roleCanAccessPath("ADMIN", "/admin")).toBe(true);
+    expect(roleCanAccessPath("RESIDENT", "/admin/administrator-account")).toBe(false);
+    expect(roleCanAccessPath("STAFF", "/admin/administrator-account")).toBe(false);
+    expect(roleCanAccessPath("ADMIN", "/admin/administrator-account")).toBe(true);
   });
 });

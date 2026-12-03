@@ -13,6 +13,7 @@ export function roleCanAccessPath(role: UserRole, pathname: string): boolean {
     pathname === "/staff" ||
     /^\/api\/v1\/requests\/[^/]+\/decision\/?$/.test(pathname);
   if (staffPath && role !== "STAFF" && role !== "ADMIN") return false;
-  if (pathname === "/admin" && role !== "ADMIN") return false;
+  const adminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+  if (adminPath && role !== "ADMIN") return false;
   return true;
 }
