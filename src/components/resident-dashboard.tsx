@@ -244,20 +244,32 @@ export function ResidentDashboard({
             <div><p className="eyebrow">NEW APPLICATION</p><h2 className="mt-1 text-[19px] font-semibold tracking-tight">Request a document</h2></div>
             <button aria-label="Close request form" className="button-icon flex h-9 w-9 items-center justify-center text-[22px] leading-none text-[#9aa49e]" onClick={() => setShowForm(false)} type="button">×</button>
           </div>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Document type">
+            {[
+              { value: "BARANGAY_CLEARANCE", label: "Clearance", description: "Employment or travel" },
+              { value: "BARANGAY_ID", label: "Barangay ID", description: "Resident identification" },
+              { value: "CERTIFICATE_OF_RESIDENCY", label: "Residency", description: "Proof of residence" },
+              { value: "CERTIFICATE_OF_INDIGENCY", label: "Indigency", description: "Financial assistance" },
+            ].map((option) => (
+              <button
+                aria-checked={type === option.value}
+                className={`min-h-[82px] rounded-xl border p-3 text-left transition-colors ${type === option.value ? "border-[#82a88f] bg-[#edf5ef] shadow-sm" : "border-[#e3e9e3] bg-white hover:border-[#bdcdbf] hover:bg-[#fafcf9]"}`}
+                key={option.value}
+                onClick={() => setType(option.value)}
+                role="radio"
+                type="button"
+              >
+                <span className="block text-[12px] font-bold text-[#3a4e42]">{option.label}</span>
+                <span className="mt-1 block text-[9px] leading-4 text-[#87948c]">{option.description}</span>
+              </button>
+            ))}
+          </div>
           <form className="mt-5 space-y-4" onSubmit={submitRequest}>
             <p className="rounded-lg border border-[#dce8dc] bg-[#f7faf6] px-3.5 py-3 text-[11px] leading-5 text-[#64746a]">
               Your request details and attached files are shared with authorized barangay staff for processing. Attach only documents needed.{" "}
               <Link className="font-semibold text-[#175b43] underline underline-offset-2" href="/privacy" rel="noopener noreferrer" target="_blank">Read the privacy notice</Link>.
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-[12px] font-semibold text-[#4d5b53]">Document type
-                <select className="field mt-1.5" onChange={(event) => setType(event.target.value)} value={type}>
-                  <option value="BARANGAY_CLEARANCE">Barangay clearance</option>
-                  <option value="CERTIFICATE_OF_RESIDENCY">Certificate of residency</option>
-                  <option value="BARANGAY_ID">Barangay ID</option>
-                  <option value="CERTIFICATE_OF_INDIGENCY">Certificate of indigency</option>
-                </select>
-              </label>
+            <div className="grid gap-4">
               <label className="text-[12px] font-semibold text-[#4d5b53]">Purpose of request
                 <input aria-describedby="request-purpose-help" className="field mt-1.5" maxLength={500} minLength={3} onChange={(event) => setPurpose(event.target.value)} placeholder="e.g. Local employment requirement" required value={purpose} />
                 <span className="mt-1 block text-[10px] font-normal text-[#8a958e]" id="request-purpose-help">Briefly state why you need this document (3–500 characters).</span>

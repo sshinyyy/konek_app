@@ -325,3 +325,129 @@ button:not(:disabled) { cursor: pointer; }
   .auth-page { align-items: flex-start; padding: 18px 12px; }
   .auth-panel { border: 1px solid rgb(220 229 220 / 90%); background: #fff; padding: 25px 20px; }
 }
+
+/* Shared user-centered interface refinements */
+:root {
+  --surface-hover: #f8faf7;
+  --focus-ring: rgb(95 144 119 / 22%);
+}
+
+body {
+  font-family: Arial, "Segoe UI", Helvetica, sans-serif;
+  background:
+    radial-gradient(circle at 92% 0%, rgb(232 240 230 / 65%), transparent 24rem),
+    var(--paper);
+}
+
+a, button, input, select, textarea {
+  outline-color: #5f9077;
+}
+
+.sidebar {
+  box-shadow: 8px 0 30px rgb(40 67 49 / 2%);
+}
+
+.sidebar-brand {
+  padding-inline: 10px;
+}
+
+.nav-link {
+  min-height: 46px;
+  border: 1px solid transparent;
+  font-size: 13px;
+}
+
+.nav-link.active {
+  border-color: #dbe7dc;
+  box-shadow: 0 4px 12px rgb(35 91 61 / 5%);
+}
+
+.topbar {
+  border-bottom-color: #dde7df;
+  background: rgb(255 255 255 / 94%);
+}
+
+.content-wrap {
+  max-width: 1180px;
+  padding-top: 32px;
+  padding-bottom: 48px;
+}
+
+.card {
+  border-color: #dee7df;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(31 64 43 / 4%);
+}
+
+.field {
+  min-height: 44px;
+  border-color: #d6e0d7;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.field:hover {
+  border-color: #b9cabc;
+}
+
+.button-primary,
+.button-secondary,
+.button-danger {
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.eyebrow {
+  color: #728078;
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+.auth-page {
+  background:
+    radial-gradient(circle at 12% 18%, rgb(208 228 211 / 75%), transparent 21rem),
+    radial-gradient(circle at 88% 78%, rgb(224 235 219 / 78%), transparent 24rem),
+    #f3f7f2;
+}
+
+.auth-panel {
+  max-width: 520px;
+  border-radius: 22px;
+  box-shadow: 0 28px 90px rgb(24 62 40 / 11%);
+}
+
+@media (max-width: 850px) {
+  .topbar {
+    height: 64px;
+  }
+
+  .content-wrap {
+    padding-top: 24px;
+    padding-bottom: 36px;
+  }
+
+  .sidebar {
+    box-shadow: 18px 0 48px rgb(24 48 32 / 14%);
+  }
+}
+
+@media (max-width: 480px) {
+  .content-wrap {
+    padding-top: 20px;
+  }
+
+  .card {
+    border-radius: 14px;
+  }
+
+  .button-primary,
+  .button-secondary,
+  .button-danger {
+    min-height: 44px;
+  }
+
+  .auth-panel {
+    border-radius: 18px;
+  }
+}
