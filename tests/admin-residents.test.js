@@ -129,7 +129,7 @@ describe("admin resident endpoints", () => {
             where: { action: "RESIDENT_PROFILE_UPDATED", entity: "ResidentProfile" },
         });
     });
-    it("returns a resident directory with decrypted display names", async () => {
+    it("returns a resident directory without filtering by email", async () => {
         const request = new Request("https://barangay.example.test/api/v1/admin/residents?q=resident%40example.test");
         const response = await getResidents(request);
         const body = await response.json();
@@ -143,7 +143,7 @@ describe("admin resident endpoints", () => {
         });
         expect(body.nextCursor).toBeNull();
         expect(mocks.findResidents).toHaveBeenCalledWith(expect.objectContaining({
-            where: { role: "RESIDENT", email: { contains: "resident@example.test", mode: "insensitive" } },
+            where: { role: "RESIDENT" },
             take: 51,
         }));
     });

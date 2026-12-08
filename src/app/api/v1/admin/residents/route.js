@@ -11,9 +11,6 @@ export async function GET(request) {
         if (session?.role !== UserRole.ADMIN)
             throw new ApiError(403, "System administrator access required.");
         const params = new URL(request.url).searchParams;
-        const search = (params.get("q") ?? "").trim();
-        if (search.length > 120)
-            throw new ApiError(400, "Search terms must be 120 characters or fewer.");
         const sitio = (params.get("sitio") ?? "").trim();
         if (sitio.length > 100)
             throw new ApiError(400, "Sitio filters must be 100 characters or fewer.");
@@ -29,7 +26,6 @@ export async function GET(request) {
             const residents = await tx.user.findMany({
                 where: {
                     role: UserRole.RESIDENT,
-                    ...(search ? { email: { contains: search, mode: "insensitive" } } : {}),
                     ...(status === "pending" ? { isActive: false, isRejected: false } : {}),
                     ...(status === "active" ? { isActive: true } : {}),
                     ...(status === "rejected" ? { isRejected: true } : {}),

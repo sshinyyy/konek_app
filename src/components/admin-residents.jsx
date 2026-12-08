@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Search, UserRound, Users } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
-async function fetchResidents(search, sitio, status, cursor, signal) {
+const sessionErrorMessage = "Your administrator session is missing or expired. Sign in again to access resident profiles.";
+class AuthenticationRequiredError extends Error {
+    constructor() {
+        super(sessionErrorMessage);
+        this.name = "AuthenticationRequiredError";
+    }
+}
+async function fetchResidents(sitio, status, cursor, signal) {
     const params = new URLSearchParams();
-    if (search)
-        params.set("q", search);
     if (sitio)
         params.set("sitio", sitio);
     if (status !== "all")
@@ -16,28 +21,36 @@ async function fetchResidents(search, sitio, status, cursor, signal) {
         params.set("cursor", cursor);
     const response = await fetch(`/api/v1/admin/residents?${params}`, { cache: "no-store", signal });
     const result = await readJsonResponse(response, "Resident accounts could not be loaded.");
+    if (response.status === 401)
+        throw new AuthenticationRequiredError();
     if (!response.ok)
         throw new Error(result.error ?? "Resident accounts could not be loaded.");
     return result;
 }
 export function AdminResidentsList() {
     const [residents, setResidents] = useState([]);
-    const [query, setQuery] = useState("");
     const [sitioFilter, setSitioFilter] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [nextCursor, setNextCursor] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [sessionExpired, setSessionExpired] = useState(false);
     const reduceMotion = useReducedMotion();
-    const load = useCallback(async (search, sitio, status, cursor, append = false) => {
+    const load = useCallback(async (sitio, status, cursor, append = false) => {
         setLoading(true);
         setError("");
+        setSessionExpired(false);
         try {
-            const result = await fetchResidents(search, sitio, status, cursor);
+            const result = await fetchResidents(sitio, status, cursor);
             setResidents((current) => append ? [...current, ...result.residents] : result.residents);
             setNextCursor(result.nextCursor);
         }
         catch (reason) {
+            if (reason instanceof AuthenticationRequiredError) {
+                setSessionExpired(true);
+                setResidents([]);
+                setNextCursor(null);
+            }
             setError(reason instanceof Error ? reason.message : "Resident accounts could not be loaded.");
         }
         finally {
@@ -46,14 +59,17 @@ export function AdminResidentsList() {
     }, []);
     useEffect(() => {
         const controller = new AbortController();
-        void fetchResidents("", "", "all", undefined, controller.signal)
+        void fetchResidents("", "all", undefined, controller.signal)
             .then((result) => {
             setResidents(result.residents);
             setNextCursor(result.nextCursor);
         })
             .catch((reason) => {
-            if (!controller.signal.aborted)
+            if (!controller.signal.aborted) {
+                if (reason instanceof AuthenticationRequiredError)
+                    setSessionExpired(true);
                 setError(reason instanceof Error ? reason.message : "Resident accounts could not be loaded.");
+            }
         })
             .finally(() => {
             if (!controller.signal.aborted)
@@ -63,7 +79,7 @@ export function AdminResidentsList() {
     }, []);
     function searchResidents(event) {
         event.preventDefault();
-        void load(query.trim(), sitioFilter.trim(), statusFilter);
+        void load(sitioFilter.trim(), statusFilter);
     }
     return (<section className="card overflow-hidden">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#edf0ed] p-4">
@@ -72,11 +88,9 @@ export function AdminResidentsList() {
           <h2 className="mt-1 text-[15px] font-semibold">Resident accounts</h2>
           <p className="mt-1 text-[10px] text-[#87928a]">Filter by registration status or sitio/purok. Profile access is recorded.</p>
         </div>
-          <form className="flex w-full flex-wrap gap-2 sm:w-auto" onSubmit={searchResidents}>
-          <label className="sr-only" htmlFor="resident-search">Search resident email</label>
-          <input autoComplete="off" className="field min-h-[36px] min-w-0 text-[11px] sm:w-[260px]" id="resident-search" onChange={(event) => setQuery(event.target.value)} placeholder="Search by email" type="search" value={query}/>
-            <label className="sr-only" htmlFor="resident-sitio">Filter by sitio or purok</label>
-            <input autoComplete="off" className="field min-h-[36px] min-w-0 text-[11px] sm:w-[160px]" id="resident-sitio" onChange={(event) => setSitioFilter(event.target.value)} placeholder="Sitio / purok" type="search" value={sitioFilter}/>
+        <form className="flex w-full flex-wrap gap-2 sm:w-auto" onSubmit={searchResidents}>
+          <label className="sr-only" htmlFor="resident-sitio">Filter by Purok or Sitio</label>
+          <input autoComplete="off" className="field min-h-[36px] min-w-0 text-[11px] sm:w-[200px]" id="resident-sitio" onChange={(event) => setSitioFilter(event.target.value)} placeholder="Purok / Sitio" type="search" value={sitioFilter}/>
             <label className="sr-only" htmlFor="resident-status">Filter by account status</label>
             <select className="field min-h-[36px] min-w-0 text-[11px] sm:w-[145px]" id="resident-status" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>
               <option value="all">All statuses</option>
@@ -88,6 +102,7 @@ export function AdminResidentsList() {
         </form>
       </div>
       {error && <p aria-live="polite" className="m-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}
+      {sessionExpired && <p className="mx-4 -mt-2 text-[11px] text-[#64746a]"><Link className="font-semibold text-[#145b43] underline" href="/login">Sign in again</Link> to continue filtering resident records.</p>}
       <div className="divide-y divide-[#f0f2ef]">
         {residents.map((resident, index) => <motion.div animate={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 5 }} key={resident.id} layout={!reduceMotion} transition={{ delay: reduceMotion ? 0 : Math.min(index, 5) * 0.02, duration: reduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}>
           <Link className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#f8faf7]" href={`/admin/residents/${resident.id}`}>
@@ -112,7 +127,7 @@ export function AdminResidentsList() {
         {loading && residents.length === 0 && <p className="px-4 py-8 text-center text-[11px] text-[#8b978f]">Loading resident accounts…</p>}
       </div>
       {nextCursor && <div className="flex justify-center border-t border-[#edf0ed] p-3">
-        <button className="button-secondary min-h-[34px] px-4 text-[10px]" disabled={loading} onClick={() => void load(query.trim(), sitioFilter.trim(), statusFilter, nextCursor, true)} type="button">{loading ? "Loading…" : "Load more residents"}</button>
+        <button className="button-secondary min-h-[34px] px-4 text-[10px]" disabled={loading} onClick={() => void load(sitioFilter.trim(), statusFilter, nextCursor, true)} type="button">{loading ? "Loading…" : "Load more residents"}</button>
       </div>}
     </section>);
 }
