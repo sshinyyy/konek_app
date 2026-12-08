@@ -69,7 +69,6 @@ export function StaffResidentApprovals({ onCountChange = noop }) {
           <h2 className={styles.panelTitle} id="resident-approvals-title">Resident accounts awaiting approval</h2>
           <p className={styles.panelHint}>Review the submitted name and local address before activating resident access.</p>
         </div>
-        <span className={`${styles.statusBadge} ${styles.statusPending}`}><Users aria-hidden="true" size={13}/>{pendingCount}</span>
       </div>
       {error && <p aria-live="polite" className="m-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}
       {notice && <p aria-live="polite" className="m-4 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-3 py-2.5 text-[11px] text-[#3d754e]">{notice}</p>}

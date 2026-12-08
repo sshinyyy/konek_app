@@ -123,7 +123,7 @@ function auditDetailText(details) {
     }
     return parts.join(" · ");
 }
-export function AdminConsole({ email, section = "overview", }) {
+export function AdminConsole({ section = "overview", }) {
     const [staff, setStaff] = useState([]);
     const [settings, setSettings] = useState(emptySettings);
     const [audit, setAudit] = useState([]);
@@ -302,7 +302,6 @@ export function AdminConsole({ email, section = "overview", }) {
     return (<div className={styles.dashboard}>
       <div className={styles.pageHeader}>
         <div className={styles.headingText}>
-          <p className={styles.kicker}>ADMIN WORKSPACE</p>
           <h1 className={styles.title}>{section === "overview" ? "Administration" : section === "staff" ? "Staff accounts" : section === "settings" ? "Barangay setup" : section === "residents" ? "Resident profiles" : "Activity log"}</h1>
           <p className={styles.description}>{section === "overview" ? "A clear view of resident services, approvals, and barangay activity." : section === "staff" ? "Create and manage access to the staff workspace." : section === "settings" ? "Manage official details used on issued certificates." : section === "residents" ? "Find resident accounts and review their profiles." : "Review administrative actions and document verification activity."}</p>
         </div>
@@ -312,7 +311,6 @@ export function AdminConsole({ email, section = "overview", }) {
       {notice && <p aria-live="polite" className="mt-4 flex items-center gap-2 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[12px] text-[#3d754e]"><Check size={14}/>{notice}</p>}
 
       {section === "overview" && <AdminOverview
-        email={email}
         loading={loading}
         reduceMotion={reduceMotion}
         residentSummary={residentSummary}
@@ -340,11 +338,11 @@ export function AdminConsole({ email, section = "overview", }) {
 
       {section === "staff" && <div className="mt-6 max-w-[900px]">
           <section className="card p-5" id="staff">
-            <div className="mb-4 flex items-start gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><Users size={17}/></span><div><p className="eyebrow">ACCESS CONTROL</p><h2 className="mt-1 text-[16px] font-semibold">Staff accounts</h2></div></div>
+            <div className="mb-4 flex items-start gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><Users size={17}/></span><div><p className="eyebrow">ACCESS CONTROL</p><h2 className="mt-1 text-[16px] font-semibold">Manage staff access</h2></div></div>
             <Link className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#dfe8df] bg-white p-3 transition-colors hover:border-[#b8cdbb] hover:bg-[#fbfcfa]" href="/admin/administrator-account">
               <span className="flex min-w-0 items-start gap-2.5">
                 <ShieldCheck className="mt-0.5 shrink-0 text-[#658772]" size={16}/>
-                <span><span className="block text-[11px] font-semibold text-[#46584b]">Administrator accounts</span><span className="mt-0.5 block text-[10px] leading-4 text-[#849087]">Create and track up to five administrator accounts.</span></span>
+                <span><span className="block text-[11px] font-semibold text-[#46584b]">Administrator accounts</span><span className="mt-0.5 block text-[10px] leading-4 text-[#849087]">Manage secure access for up to five authorized officials.</span></span>
               </span>
               <span aria-hidden="true" className="shrink-0 text-[10px] font-semibold text-[#557760]">View</span>
             </Link>
@@ -393,7 +391,7 @@ export function AdminConsole({ email, section = "overview", }) {
     </div>);
 }
 
-function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, audit, verifications }) {
+function AdminOverview({ loading, reduceMotion, residentSummary, staff, audit, verifications }) {
     const requestCounts = residentSummary.requestCounts ?? {};
     const requestTypeCounts = residentSummary.requestTypeCounts ?? {};
     const requestTrends = residentSummary.requestTrends ?? [];
@@ -455,7 +453,7 @@ function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, a
     return (<section className={styles.adminOverview}>
       <div className={styles.dashboardBanner}>
         <LockKeyhole aria-hidden="true" size={15}/>
-        <span><strong>Signed in as {email}.</strong> Administrative activity and document verification scans are recorded for review.</span>
+        <span>Administrative activity and document verification scans are recorded for review.</span>
       </div>
       <motion.div animate="visible" className={styles.metricGrid} initial="hidden" variants={stagger}>
         {metrics.map(({ label, value, note, icon: Icon, tone }) => <motion.article className={styles.metricCard} key={label} variants={entrance}>
@@ -487,7 +485,7 @@ function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, a
 
           <section aria-labelledby="request-types-title" className={styles.panel}>
             <header className={styles.panelHeader}>
-              <div><p className={styles.kicker}>SERVICE DEMAND</p><h2 className={styles.panelTitle} id="request-types-title">Requests by document type</h2><p className={styles.panelHint}>Totals reflect document requests currently recorded in the system.</p></div>
+              <div><p className={styles.kicker}>DOCUMENT TYPES</p><h2 className={styles.panelTitle} id="request-types-title">Requests by document type</h2><p className={styles.panelHint}>Totals reflect document requests currently recorded in the system.</p></div>
               <Files aria-hidden="true" color="#64748b" size={18}/>
             </header>
             {loading ? <div aria-label="Loading request types" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>
@@ -502,7 +500,7 @@ function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, a
 
           <section aria-labelledby="request-trends-title" className={styles.panel}>
             <header className={styles.panelHeader}>
-              <div><p className={styles.kicker}>SERVICE DEMAND</p><h2 className={styles.panelTitle} id="request-trends-title">Monthly request volume</h2><p className={styles.panelHint}>Requests submitted per month over the past six months.</p></div>
+              <div><p className={styles.kicker}>MONTHLY TREND</p><h2 className={styles.panelTitle} id="request-trends-title">Monthly request volume</h2><p className={styles.panelHint}>Requests submitted per month over the past six months.</p></div>
               <Clock3 aria-hidden="true" color="#64748b" size={18}/>
             </header>
             {loading ? <div aria-label="Loading monthly request volume" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>

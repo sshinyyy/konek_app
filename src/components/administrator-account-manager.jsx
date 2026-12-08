@@ -100,7 +100,6 @@ export function AdministratorAccountManager({ currentAdminId }) {
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#dce7dc] bg-white text-[#52775f]"><UserPlus aria-hidden="true" size={18}/></span>
             <div>
-              <p className="eyebrow">PRIVILEGED ACCESS</p>
               <h2 className="mt-1 text-[17px] font-semibold text-[#304238]" id="create-admin-title">Create administrator account</h2>
               <p className="mt-1 text-[11px] leading-5 text-[#748178]">Create a trusted account for someone authorized to manage barangay settings, staff access, and resident records.</p>
             </div>
@@ -141,9 +140,8 @@ export function AdministratorAccountManager({ currentAdminId }) {
 
       <motion.section animate="visible" aria-labelledby="admin-capacity-title" className="card overflow-hidden" initial="hidden" transition={{ delay: reduceMotion ? 0 : 0.07 }} variants={entrance}>
         <div className="border-b border-[#e6ece6] p-5">
-          <p className="eyebrow">ACCOUNT CAPACITY</p>
           <div className="mt-1 flex items-end justify-between gap-3">
-            <h2 className="text-[16px] font-semibold text-[#304238]" id="admin-capacity-title">Administrator accounts</h2>
+            <h2 className="text-[16px] font-semibold text-[#304238]" id="admin-capacity-title">Account capacity</h2>
             <span aria-label={`${count} of ${limit} accounts created`} className="text-[12px] font-semibold text-[#52775f]">{loading ? "—" : `${count} / ${limit}`}</span>
           </div>
           <div aria-hidden="true" className="mt-3 grid grid-cols-5 gap-1.5">

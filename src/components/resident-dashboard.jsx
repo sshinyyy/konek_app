@@ -296,7 +296,7 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
 
       <section aria-labelledby="resident-request-list-title" id="requests">
         <div className={styles.queueHeader}>
-          <div><p className={styles.kicker}>YOUR ACTIVITY</p><h2 className={styles.panelTitle} id="resident-request-list-title">{section === "overview" ? "Recent requests" : "All requests"}</h2></div>
+          <div>{section === "overview" && <p className={styles.kicker}>YOUR ACTIVITY</p>}<h2 className={styles.panelTitle} id="resident-request-list-title">{section === "overview" ? "Recent requests" : "Request history"}</h2></div>
           <div className="flex items-center gap-2">
             {section === "overview" && <Link className="button-secondary min-h-[35px] text-[11px]" href="/requests">View all <ArrowRight size={13}/></Link>}
             <button aria-busy={loading} className="button-secondary min-h-[35px] text-[11px]" disabled={loading || submitting} onClick={() => { setLoading(true); void loadRequests(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={13}/> Refresh</button>

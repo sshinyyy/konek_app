@@ -286,30 +286,6 @@
   gap: 14px;
 }
 
-.pageContext {
-  min-width: 0;
-}
-
-.sectionName {
-  display: block;
-  color: #64748b;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.pageTitle {
-  display: block;
-  margin-top: 2px;
-  overflow: hidden;
-  color: #0f172a;
-  font-size: 13px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .search {
   position: relative;
   width: min(250px, 25vw);
@@ -620,10 +596,6 @@
 
   .search {
     width: min(190px, 29vw);
-  }
-
-  .sectionName {
-    display: none;
   }
 
   .content {

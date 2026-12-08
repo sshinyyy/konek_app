@@ -27,7 +27,7 @@ export default async function AdministratorAccountPage() {
           <p className="eyebrow">PRIVILEGED ACCESS</p>
           <h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] text-[#24372e] sm:text-[36px]">Administrator accounts</h1>
           <p className="mt-2 max-w-[650px] text-[14px] leading-6 text-[#748178]">
-            Create and review up to five administrator accounts total, including the original account. Administrator access is reserved for authorized officials responsible for staff accounts, barangay settings, resident profiles, and activity review.
+            Administrator access is reserved for authorized officials who oversee staff, barangay settings, resident profiles, and activity review.
           </p>
         </header>
 

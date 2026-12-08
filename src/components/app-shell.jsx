@@ -40,24 +40,9 @@ export function AppShell({ role, email, fullName, children }) {
                 { href: "/admin/activity", label: "Activity", icon: Activity },
                 { href: "/verify", label: "Verify", icon: ShieldCheck },
             ];
-    const pageTitle = pathname === "/" ? "Overview"
-        : pathname === "/requests" ? "My requests"
-            : pathname === "/profile" || pathname === "/staff/profile" || pathname === "/admin/profile" ? "My profile"
-                : pathname === "/verify" ? "Document verification"
-                    : pathname === "/admin/staff" ? "Staff accounts"
-                        : pathname === "/admin/administrator-account" ? "Administrator accounts"
-                            : pathname === "/admin/residents" ? "Resident profiles"
-                                : pathname.startsWith("/admin/residents/") ? "Resident profile"
-                                    : pathname === "/admin/settings" ? "Barangay setup"
-                                        : pathname === "/admin/activity" ? "Activity log"
-                                            : pathname === "/staff" ? "Request queue"
-                                                : pathname === "/admin" ? "Administration"
-                                                    : "Workspace";
-    const section = role === "ADMIN" ? "System administration"
-        : role === "STAFF" ? "Staff workspace"
-            : "Resident portal";
     const displayName = (fullName || email || "Account").trim();
     const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    const showAccountEmail = Boolean(email && displayName !== email && pathname !== "/profile");
     const searchResults = searchValue.trim()
         ? nav.filter((item) => item.label.toLowerCase().includes(searchValue.trim().toLowerCase()))
         : [];
@@ -170,10 +155,6 @@ export function AppShell({ role, email, fullName, children }) {
             <button aria-controls="workspace-navigation" aria-expanded={mobileMenuOpen} aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} className={styles.mobileMenu} onClick={() => setMobileMenuOpen((isOpen) => !isOpen)} ref={mobileMenuButtonRef} type="button">
               {mobileMenuOpen ? <X size={18}/> : <Menu size={18}/>}
             </button>
-            <div aria-label={`${section}, ${pageTitle}`} className={styles.pageContext}>
-              <span className={styles.sectionName}>{section}</span>
-              <span className={styles.pageTitle}>{pageTitle}</span>
-            </div>
           </div>
           <div className={styles.topbarActions}>
             <div className={styles.search} ref={searchRef}>
@@ -232,13 +213,13 @@ export function AppShell({ role, email, fullName, children }) {
                 <span aria-hidden="true" className={styles.avatar}>{initials}</span>
                 <span className={styles.accountText}>
                   <span className={styles.accountName}>{displayName}</span>
-                  <span className={styles.accountEmail}>{email}</span>
+                  {showAccountEmail && <span className={styles.accountEmail}>{email}</span>}
                 </span>
                 <ChevronDown aria-hidden="true" className={styles.profileChevron} size={14}/>
               </summary>
               <div className={styles.profilePopover}>
                 <p className={styles.popoverTitle}>{displayName}</p>
-                <p className={styles.popoverDescription}>{email}</p>
+                {showAccountEmail && <p className={styles.popoverDescription}>{email}</p>}
                 <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"} onClick={() => {
                     setSearchValue("");
                     setSearchOpen(false);

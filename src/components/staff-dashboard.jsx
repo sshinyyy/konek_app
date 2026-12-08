@@ -20,7 +20,7 @@ const statusClass = {
     ISSUED: styles.statusIssued,
     REJECTED: styles.statusRejected,
 };
-export function StaffDashboard({ staffName, initialProfile, section = "dashboard", initialPage, isAdministrator = false, }) {
+export function StaffDashboard({ initialProfile, section = "dashboard", initialPage, isAdministrator = false, }) {
     const router = useRouter();
     const [rows, setRows] = useState(initialPage?.requests ?? []);
     const [profile, setProfile] = useState(initialProfile);
@@ -39,7 +39,6 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
     const reduceMotion = useReducedMotion();
-    const hasDisplayName = !staffName.includes("@");
     const refresh = useCallback(async () => {
         try {
             const response = await fetch("/api/v1/requests?page=0", { cache: "no-store" });
@@ -173,12 +172,12 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
             setSavingProfile(false);
         }
     }
-    const pageTitle = section === "dashboard" ? hasDisplayName ? `Good day, ${staffName.split(" ")[0]}.` : "Staff workspace" : `Your ${isAdministrator ? "administrator" : "staff"} profile`;
+    const pageTitle = section === "dashboard" ? "Request queue" : `Your ${isAdministrator ? "administrator" : "staff"} profile`;
     const pageDescription = section === "dashboard" ? "Review resident accounts and requests, then issue verified documents." : `Manage the details shown in your ${isAdministrator ? "administrator" : "staff"} account.`;
     return (<div className={styles.dashboard}>
       <div className={styles.pageHeader}>
         <div className={styles.headingText}>
-          <p className={styles.kicker}>{section === "dashboard" ? "STAFF WORKSPACE" : isAdministrator ? "ADMIN ACCOUNT" : "STAFF PROFILE"}</p>
+          <p className={styles.kicker}>{section === "dashboard" ? isAdministrator ? "ADMIN WORKSPACE" : "STAFF WORKSPACE" : isAdministrator ? "ADMIN ACCOUNT" : "STAFF PROFILE"}</p>
           <h1 className={styles.title}>{pageTitle}</h1>
           <p className={styles.description}>{pageDescription}</p>
         </div>
@@ -202,7 +201,7 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
       {section === "profile" && <section className="card mt-6 max-w-[820px] p-5 sm:p-7">
         <div className="mb-4 flex items-start gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><UserRound size={17}/></span>
-          <div><p className="eyebrow">YOUR ACCOUNT</p><h2 className="mt-1 text-[16px] font-semibold">{isAdministrator ? "Administrator profile" : "Staff profile"}</h2><p className="mt-1 text-[11px] text-[#87928a]">Add the details shown in your {isAdministrator ? "administrator" : "staff"} account.</p></div>
+          <div><h2 className="text-[16px] font-semibold">Profile details</h2><p className="mt-1 text-[11px] text-[#87928a]">Update the details shown in your {isAdministrator ? "administrator" : "staff"} account.</p></div>
         </div>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={saveProfile}>
           <label className="text-[11px] font-semibold text-[#536157]">Full name
@@ -227,7 +226,7 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
       {section === "dashboard" && <div className={styles.staffLayout}>
         <section className={`card min-w-0 overflow-hidden ${styles.panel}`}>
           <div className={styles.queueHeader}>
-            <div><p className={styles.kicker}>APPLICATIONS</p><h2 className={styles.panelTitle}>Request queue</h2></div>
+            <h2 className={styles.panelTitle}>Applications</h2>
             <label className="relative min-w-[150px] flex-1 sm:max-w-[190px]"><Search className="absolute left-2.5 top-3 text-[#87948b]" size={14}/><input aria-label="Search requests" className="field min-h-[40px] pl-8 text-[11px]" onChange={(event) => setSearch(event.target.value)} placeholder="Search name or ref." value={search}/></label>
           </div>
           <div className="flex gap-1 overflow-x-auto border-b border-[#edf0ed] px-3 py-2">

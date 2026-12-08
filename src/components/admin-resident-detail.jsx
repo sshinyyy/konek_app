@@ -136,7 +136,6 @@ export function AdminResidentDetail({ residentId }) {
         <section className="card p-4">
           <h2 className="mb-3 text-[13px] font-semibold text-[#394a40]">Account details</h2>
           <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <ProfileField label="Email" value={resident.account.email}/>
             <ProfileField label="Account created" value={displayDate(resident.account.createdAt)}/>
             <ProfileField label="Last profile update" value={displayDate(resident.profile.updatedAt)}/>
           </dl>

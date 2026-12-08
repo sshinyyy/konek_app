@@ -29,7 +29,8 @@ export async function StaffPage({ section, }) {
         }
         : { fullName: "", jobTitle: "", phone: "" };
     const name = staffProfile.fullName || session.email;
+    const isAdministrator = session.role === UserRole.ADMIN;
     return (<AppShell role={session.role} email={session.email} fullName={name}>
-      <StaffDashboard key={section} staffName={name} initialProfile={staffProfile} section={section} initialPage={initialPage}/>
+      <StaffDashboard key={section} initialProfile={staffProfile} section={section} initialPage={initialPage} isAdministrator={isAdministrator}/>
     </AppShell>);
 }
