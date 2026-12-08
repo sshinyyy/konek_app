@@ -113,6 +113,7 @@
   font-size: 27px;
   font-weight: 760;
   letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 

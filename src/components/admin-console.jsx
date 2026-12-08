@@ -432,6 +432,7 @@ function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, a
     ].sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime()).slice(0, 5);
     const metrics = [
         { label: "Resident accounts", value: residentSummary.accountCount, note: "Registered resident profiles", icon: Users, tone: "green" },
+        { label: "Active staff", value: staff.filter((member) => member.isActive).length, note: "Enabled staff accounts", icon: UserCheck, tone: "teal" },
         { label: "Awaiting approval", value: residentSummary.pendingApprovalCount, note: "Resident accounts to review", icon: UserCheck, tone: "amber" },
         { label: "Requests to process", value: pendingRequests, note: "Pending or in review", icon: Clock3, tone: "indigo" },
         { label: "Certificates issued", value: residentSummary.certificatesIssuedThisMonth, note: "Issued this month", icon: Files, tone: "teal" },
