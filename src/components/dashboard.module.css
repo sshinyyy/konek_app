@@ -171,6 +171,12 @@
   box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
 }
 
+.requestFormPanel {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
 .panelHeader {
   display: flex;
   min-height: 70px;

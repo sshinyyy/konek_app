@@ -6,7 +6,6 @@ const validProfile = {
     lastName: "Resident",
     suffix: "",
     dateOfBirth: "1990-04-12",
-    houseNumber: "12",
     street: "Barangay Road",
     purokSitio: "Purok 1",
     barangay: "Banonong",
@@ -27,7 +26,6 @@ describe("resident profile schema", () => {
     it("requires core address components while allowing the other address parts to be omitted", () => {
         expect(residentProfileSchema.safeParse({
             ...validProfile,
-            houseNumber: "",
             street: "",
             province: "",
             postalCode: "",
@@ -36,6 +34,17 @@ describe("resident profile schema", () => {
         expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", purokSitio: "" }).success).toBe(false);
         expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", postalCode: "710" }).success).toBe(false);
     });
+    it("ignores legacy house-number input and defaults an omitted street to blank", () => {
+        const result = residentProfileSchema.safeParse({
+            ...validProfile,
+            street: undefined,
+            houseNumber: "12",
+            gender: "Male",
+        });
+
+        expect(result).toMatchObject({ success: true, data: { street: "" } });
+        expect(result.data).not.toHaveProperty("houseNumber");
+    });
     it("does not require selecting the barangay, city, or province for local addresses", () => {
         expect(residentProfileSchema.safeParse({
             firstName: validProfile.firstName,
@@ -43,13 +52,11 @@ describe("resident profile schema", () => {
             lastName: validProfile.lastName,
             suffix: validProfile.suffix,
             dateOfBirth: validProfile.dateOfBirth,
-            houseNumber: validProfile.houseNumber,
-            street: validProfile.street,
             purokSitio: validProfile.purokSitio,
             phone: validProfile.phone,
             civilStatus: validProfile.civilStatus,
             gender: "Male",
-        }).success).toBe(true);
+        })).toMatchObject({ success: true, data: { street: "" } });
     });
     it("requires an 11-digit mobile number", () => {
         expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", phone: "0912345678" }).success).toBe(false);
@@ -57,12 +64,11 @@ describe("resident profile schema", () => {
     });
     it("formats the entered name and local address for document workflows", () => {
         expect(formatResidentName(validProfile)).toBe("Jordan Q Resident");
-        expect(formatResidentAddress(validProfile)).toBe("12, Barangay Road, Purok 1");
+        expect(formatResidentAddress(validProfile)).toBe("Barangay Road, Purok 1");
     });
     it("omits blank optional address parts when formatting an address", () => {
         expect(formatResidentAddress({
             ...validProfile,
-            houseNumber: "",
             street: "",
             province: "",
             postalCode: "",

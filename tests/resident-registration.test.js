@@ -45,8 +45,6 @@ describe("POST /api/v1/auth/register", () => {
                 lastName: "Resident",
                 suffix: "",
                 dateOfBirth: "1990-04-12",
-                houseNumber: "12",
-                street: "Barangay Road",
                 purokSitio: "Sitio Uno",
                 phone: "09123456789",
                 civilStatus: "Single",
@@ -65,9 +63,12 @@ describe("POST /api/v1/auth/register", () => {
         }));
         expect(mocks.createProfile).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({
-                addressEncrypted: "encrypted:12, Barangay Road, Sitio Uno",
+                addressEncrypted: "encrypted:Sitio Uno",
                 sitio: "Sitio Uno",
+                streetAddressEncrypted: "encrypted:",
+                streetEncrypted: "encrypted:",
             }),
         }));
+        expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("houseNumberEncrypted");
     });
 });

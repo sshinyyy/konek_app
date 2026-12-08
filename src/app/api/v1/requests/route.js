@@ -7,7 +7,7 @@ import { withRlsContext } from "@/lib/rls";
 import { getRequestPage } from "@/lib/request-query";
 import { parseIncludeRequestSummary, parseRequestPage } from "@/lib/request-pagination";
 const schema = z.object({
-    type: z.enum(["BARANGAY_CLEARANCE", "CERTIFICATE_OF_RESIDENCY", "BARANGAY_ID"]),
+    type: z.enum(["BARANGAY_CLEARANCE", "CERTIFICATE_OF_RESIDENCY", "CERTIFICATE_OF_INDIGENCY"]),
     purpose: z.string().trim().min(3).max(500),
 });
 export async function GET(request) {

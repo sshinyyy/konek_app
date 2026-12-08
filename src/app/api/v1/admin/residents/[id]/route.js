@@ -54,7 +54,6 @@ export async function GET(_request, context) {
                     suffix: profile.suffixEncrypted ? decrypt(profile.suffixEncrypted) : "",
                     dateOfBirth: decrypt(profile.dateOfBirthEncrypted),
                     address: decrypt(profile.addressEncrypted),
-                    houseNumber: profile.houseNumberEncrypted ? decrypt(profile.houseNumberEncrypted) : "",
                     street: profile.streetEncrypted ? decrypt(profile.streetEncrypted) : "",
                     purokSitio: profile.purokSitioEncrypted ? decrypt(profile.purokSitioEncrypted) : "",
                     barangay: profile.barangayEncrypted ? decrypt(profile.barangayEncrypted) : "",

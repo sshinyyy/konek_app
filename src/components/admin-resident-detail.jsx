@@ -69,7 +69,6 @@ export function AdminResidentDetail({ residentId }) {
         <section className="card mb-4 p-4">
           <h2 className="mb-3 text-[13px] font-semibold text-[#394a40]">Address</h2>
           <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            <ProfileField label="House / building / unit" value={resident.profile.houseNumber}/>
             <ProfileField label="Street" value={resident.profile.street}/>
             <ProfileField label="Purok / sitio" value={resident.profile.purokSitio}/>
             <ProfileField label="Local address" value={resident.profile.address}/>

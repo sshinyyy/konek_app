@@ -84,7 +84,7 @@ describe("POST /api/v1/requests", () => {
             },
         });
     });
-    it("rejects new Certificate of Indigency requests", async () => {
+    it("accepts Certificate of Indigency requests", async () => {
         const response = await POST(new Request("https://barangay.example.test/api/v1/requests", {
             method: "POST",
             headers: {
@@ -94,6 +94,23 @@ describe("POST /api/v1/requests", () => {
             body: JSON.stringify({
                 type: "CERTIFICATE_OF_INDIGENCY",
                 purpose: "Medical assistance application",
+            }),
+        }));
+        expect(response.status).toBe(201);
+        expect(createRequest).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({ type: "CERTIFICATE_OF_INDIGENCY" }),
+        }));
+    });
+    it("rejects new Barangay ID requests while preserving existing records", async () => {
+        const response = await POST(new Request("https://barangay.example.test/api/v1/requests", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Origin: "https://barangay.example.test",
+            },
+            body: JSON.stringify({
+                type: "BARANGAY_ID",
+                purpose: "Resident identification",
             }),
         }));
         expect(response.status).toBe(400);

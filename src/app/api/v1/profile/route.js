@@ -17,7 +17,15 @@ export async function GET() {
         const fullName = decrypt(profile.fullNameEncrypted);
         const nameParts = fullName.trim().split(/\s+/);
         const hasStructuredName = Boolean(profile.firstNameEncrypted && profile.lastNameEncrypted);
-        const hasStructuredAddress = Boolean(profile.houseNumberEncrypted);
+        const hasStructuredAddress = Boolean(
+            profile.streetAddressEncrypted ||
+            profile.streetEncrypted ||
+            profile.purokSitioEncrypted ||
+            profile.barangayEncrypted ||
+            profile.cityMunicipalityEncrypted ||
+            profile.provinceEncrypted ||
+            profile.postalCodeEncrypted
+        );
         return Response.json({
             firstName: hasStructuredName ? decrypt(profile.firstNameEncrypted ?? "") : nameParts[0] ?? "",
             middleName: hasStructuredName ? decrypt(profile.middleNameEncrypted ?? "") : nameParts.slice(1, -1).join(" "),
@@ -27,7 +35,6 @@ export async function GET() {
             suffix: profile.suffixEncrypted ? decrypt(profile.suffixEncrypted) : "",
             dateOfBirth: decrypt(profile.dateOfBirthEncrypted),
             address: decrypt(profile.addressEncrypted),
-            houseNumber: hasStructuredAddress ? decrypt(profile.houseNumberEncrypted ?? "") : "",
             street: hasStructuredAddress ? decrypt(profile.streetEncrypted ?? "") : "",
             purokSitio: hasStructuredAddress ? decrypt(profile.purokSitioEncrypted ?? "") : "",
             barangay: hasStructuredAddress ? decrypt(profile.barangayEncrypted ?? "") : "",
@@ -90,7 +97,6 @@ export async function PATCH(request) {
                     middleNameEncrypted: encrypt(value.middleName),
                     lastNameEncrypted: encrypt(value.lastName),
                     suffixEncrypted: encrypt(value.suffix),
-                    houseNumberEncrypted: encrypt(value.houseNumber),
                     streetEncrypted: encrypt(value.street),
                     purokSitioEncrypted: encrypt(value.purokSitio),
                     barangayEncrypted: encrypt(value.barangay),

@@ -226,18 +226,18 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
       </div>}
 
       <AnimatePresence initial={false}>
-      {showForm && (<motion.section animate={{ opacity: 1, height: "auto", y: 0 }} className={`card overflow-hidden ${styles.panel}`} exit={reduceMotion ? undefined : { opacity: 0, height: 0, y: -8 }} initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} style={{ transformOrigin: "top" }}>
+      {showForm && (<motion.section animate={{ opacity: 1, height: "auto", y: 0 }} className={`card overflow-hidden ${styles.panel} ${styles.requestFormPanel} p-4 sm:p-6`} exit={reduceMotion ? undefined : { opacity: 0, height: 0, y: -8 }} initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} style={{ transformOrigin: "top" }}>
           <div className="flex items-start justify-between">
             <div><p className="eyebrow">NEW APPLICATION</p><h2 className="mt-1 text-[19px] font-semibold tracking-tight">Request a document</h2></div>
             <button aria-label="Close request form" className="button-icon flex h-9 w-9 items-center justify-center text-[22px] leading-none text-[#9aa49e]" onClick={() => setShowForm(false)} type="button">×</button>
           </div>
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Document type">
+          <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4" role="radiogroup" aria-label="Document type">
             {[
                 { value: "BARANGAY_CLEARANCE", label: "Clearance", description: "Employment or travel" },
-                { value: "BARANGAY_ID", label: "Barangay ID", description: "Resident identification" },
                 { value: "CERTIFICATE_OF_RESIDENCY", label: "Residency", description: "Proof of residence" },
-            ].map((option) => (<button aria-checked={type === option.value} className={`min-h-[82px] rounded-xl border p-3 text-left transition-colors ${type === option.value ? "border-[#82a88f] bg-[#edf5ef] shadow-sm" : "border-[#e3e9e3] bg-white hover:border-[#bdcdbf] hover:bg-[#fafcf9]"}`} key={option.value} onClick={() => setType(option.value)} role="radio" type="button">
-                <span className="block text-[12px] font-bold text-[#3a4e42]">{option.label}</span>
+                { value: "CERTIFICATE_OF_INDIGENCY", label: "Certificate of Indigency", description: "Proof of financial need" },
+            ].map((option) => (<button aria-checked={type === option.value} className={`min-h-[82px] min-w-0 rounded-xl border p-3 text-left transition-colors ${type === option.value ? "border-[#82a88f] bg-[#edf5ef] shadow-sm" : "border-[#e3e9e3] bg-white hover:border-[#bdcdbf] hover:bg-[#fafcf9]"}`} key={option.value} onClick={() => setType(option.value)} role="radio" type="button">
+                <span className="block break-words text-[12px] font-bold text-[#3a4e42]">{option.label}</span>
                 <span className="mt-1 block text-[9px] leading-4 text-[#87948c]">{option.description}</span>
               </button>))}
           </div>

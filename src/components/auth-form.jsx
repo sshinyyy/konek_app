@@ -18,7 +18,7 @@ function AuthFormContent({ mode }) {
     const [step, setStep] = useState(1);
     const [form, setForm] = useState({
         email: "", password: "", firstName: "", middleName: "", lastName: "", suffix: "",
-        dateOfBirth: "", houseNumber: "", street: "", purokSitio: "", barangay: "",
+        dateOfBirth: "", street: "", purokSitio: "", barangay: "",
         cityMunicipality: "", province: "", postalCode: "", phone: "", civilStatus: "Single",
     });
     const isRegister = mode === "register";
@@ -113,8 +113,7 @@ function AuthFormContent({ mode }) {
                   <legend className="px-1 text-[12px] font-semibold text-[#4d5b53]">Address</legend>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className={labelClass}>Purok / Sitio:<input className={`${inputClass} mt-1.5`} onChange={(event) => update("purokSitio", event.target.value)} required value={form.purokSitio}/></label>
-                    <label className={labelClass}>Street:<input autoComplete="address-line1" className={`${inputClass} mt-1.5`} onChange={(event) => update("street", event.target.value)} value={form.street}/></label>
-                    <label className={labelClass}>House / unit <span className="font-normal text-[#8b968f]">(optional)</span><input className={`${inputClass} mt-1.5`} onChange={(event) => update("houseNumber", event.target.value)} value={form.houseNumber}/></label>
+                    <label className={labelClass}>Street <span className="font-normal text-[#8b968f]">(optional)</span>:<input autoComplete="address-line1" className={`${inputClass} mt-1.5`} onChange={(event) => update("street", event.target.value)} value={form.street}/></label>
                   </div>
                 </fieldset>
                 <label className={labelClass}>Mobile number<input autoComplete="tel" className={`${inputClass} mt-1.5`} inputMode="numeric" maxLength={11} onChange={(event) => update("phone", event.target.value.replace(/\D/g, "").slice(0, 11))} pattern="[0-9]{11}" placeholder="09XXXXXXXXX" required type="tel" value={form.phone}/></label>

@@ -6,7 +6,7 @@ import { readJsonResponse } from "@/lib/client-response";
 const label = "mb-1.5 block text-[12px] font-semibold text-[#4d5b53]";
 const blank = {
     firstName: "", middleName: "", lastName: "", suffix: "", dateOfBirth: "",
-    houseNumber: "", street: "", purokSitio: "", barangay: "",
+    street: "", purokSitio: "", barangay: "",
     cityMunicipality: "", province: "", postalCode: "",
     phone: "", civilStatus: "Single", gender: "",
 };
@@ -36,7 +36,6 @@ export function ProfileForm({ email }) {
                     lastName: profile.lastName ?? "",
                     suffix: profile.suffix ?? "",
                     dateOfBirth: profile.dateOfBirth ?? "",
-                    houseNumber: profile.houseNumber ?? "",
                     street: profile.street ?? "",
                     purokSitio: profile.purokSitio ?? "",
                     barangay: profile.barangay ?? "",
@@ -105,8 +104,7 @@ export function ProfileForm({ email }) {
               <legend className="px-1 text-[12px] font-semibold text-[#4d5b53]">Address</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={label}>Purok / Sitio:<input className="field mt-1.5" onChange={(event) => update("purokSitio", event.target.value)} required value={form.purokSitio}/></label>
-                <label className={label}>Street:<input autoComplete="address-line1" className="field mt-1.5" onChange={(event) => update("street", event.target.value)} value={form.street}/></label>
-                <label className={label}>House / unit <span className="font-normal text-[#8b968f]">(optional)</span><input className="field mt-1.5" onChange={(event) => update("houseNumber", event.target.value)} value={form.houseNumber}/></label>
+                <label className={label}>Street <span className="font-normal text-[#8b968f]">(optional)</span>:<input autoComplete="address-line1" className="field mt-1.5" onChange={(event) => update("street", event.target.value)} value={form.street}/></label>
               </div>
             </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">

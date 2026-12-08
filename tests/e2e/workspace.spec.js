@@ -15,6 +15,16 @@ test("public verification form shows an invalid-code result", async ({ page }) =
     await expect(page.getByText("Invalid / Forged Document")).toBeVisible();
     await expect(page.getByText("Invalid / Forged Document")).toBeVisible();
 });
+test("registration requires Purok/Sitio and leaves street optional", async ({ page }) => {
+    await page.goto("/register");
+    await page.getByLabel("Email address").fill("resident@example.test");
+    await page.locator('input[autocomplete="new-password"]').fill("A-strong-password-123");
+    await page.getByRole("button", { name: /Continue to profile/ }).click();
+
+    await expect(page.getByLabel("Purok / Sitio:")).toHaveAttribute("required", "");
+    await expect(page.locator('input[autocomplete="address-line1"]')).not.toHaveAttribute("required", "");
+    await expect(page.getByText("House / unit")).toHaveCount(0);
+});
 test("resident signs in, submits a request, and staff reviews it", async ({ browser }) => {
     test.skip(!runStagingJourney, "Set RUN_STAGING_E2E=true to opt in to synthetic writes on the confirmed non-production database.");
     if (!process.env.DATABASE_URL) {
@@ -74,12 +84,11 @@ test("resident signs in, submits a request, and staff reviews it", async ({ brow
                 userId: residentId,
                 fullNameEncrypted: encrypt("E2E Synthetic Resident"),
                 dateOfBirthEncrypted: encrypt("1990-01-01"),
-                addressEncrypted: encrypt("100 Synthetic Test Street"),
+                addressEncrypted: encrypt("Synthetic Test Street, Test Purok"),
                 phoneEncrypted: encrypt("0000000000"),
                 civilStatusEncrypted: encrypt("Single"),
                 firstNameEncrypted: encrypt("E2E"),
                 lastNameEncrypted: encrypt("Synthetic"),
-                houseNumberEncrypted: encrypt("100"),
                 streetEncrypted: encrypt("Synthetic Test Street"),
                 purokSitioEncrypted: encrypt("Test Purok"),
                 barangayEncrypted: encrypt("Test Barangay"),

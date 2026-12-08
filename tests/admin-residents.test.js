@@ -166,9 +166,9 @@ describe("admin resident endpoints", () => {
         expect(body.profile).toMatchObject({
             fullName: "decrypted:resident-name",
             firstName: "decrypted:first-name",
-            houseNumber: "decrypted:house",
             phone: "decrypted:phone",
         });
+        expect(body.profile).not.toHaveProperty("houseNumber");
         expect(mocks.createAudit).toHaveBeenCalledWith({
             data: {
                 actorId: "admin-1",
