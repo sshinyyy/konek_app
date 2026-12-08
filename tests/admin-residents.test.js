@@ -3,7 +3,13 @@ const mocks = vi.hoisted(() => ({
     getSession: vi.fn(),
     withRlsContext: vi.fn(),
     countAccounts: vi.fn(),
+    countPendingApprovals: vi.fn(),
     countProfileChanges: vi.fn(),
+    groupResidentsBySitio: vi.fn(),
+    groupRequestsByStatus: vi.fn(),
+    groupRequestsByType: vi.fn(),
+    countMonthlyRequests: vi.fn(),
+    countCertificatesIssuedThisMonth: vi.fn(),
     findResidents: vi.fn(),
     findProfile: vi.fn(),
     createAudit: vi.fn(),
@@ -24,7 +30,21 @@ describe("admin resident endpoints", () => {
             role: "ADMIN",
         });
         mocks.countAccounts.mockResolvedValue(24);
+        mocks.countPendingApprovals.mockResolvedValue(6);
         mocks.countProfileChanges.mockResolvedValue(9);
+        mocks.groupResidentsBySitio.mockResolvedValue([
+            { sitio: "Sitio Uno", _count: { _all: 15 } },
+            { sitio: null, _count: { _all: 9 } },
+        ]);
+        mocks.groupRequestsByStatus.mockResolvedValue([
+            { status: "PENDING", _count: { _all: 3 } },
+            { status: "ISSUED", _count: { _all: 7 } },
+        ]);
+        mocks.groupRequestsByType.mockResolvedValue([
+            { type: "BARANGAY_CLEARANCE", _count: { _all: 5 } },
+        ]);
+        mocks.countMonthlyRequests.mockResolvedValue(2);
+        mocks.countCertificatesIssuedThisMonth.mockResolvedValue(4);
         mocks.findResidents.mockResolvedValue([{
                 id: "00000000-0000-4000-8000-000000000001",
                 email: "resident@example.test",
@@ -64,16 +84,45 @@ describe("admin resident endpoints", () => {
             },
         });
         mocks.withRlsContext.mockImplementation(async (_session, callback) => callback({
-            user: { count: mocks.countAccounts, findMany: mocks.findResidents },
+            user: {
+                count: vi.fn(({ where }) => where.isActive === false ? mocks.countPendingApprovals() : mocks.countAccounts()),
+                findMany: mocks.findResidents,
+            },
             auditLog: { count: mocks.countProfileChanges, create: mocks.createAudit },
-            residentProfile: { findUnique: mocks.findProfile },
+            residentProfile: { findUnique: mocks.findProfile, groupBy: mocks.groupResidentsBySitio },
+            documentRequest: {
+                groupBy: vi.fn(({ by }) => by[0] === "status" ? mocks.groupRequestsByStatus() : mocks.groupRequestsByType()),
+                count: mocks.countMonthlyRequests,
+            },
+            issuedDocument: { count: mocks.countCertificatesIssuedThisMonth },
         }));
     });
     it("returns account and profile-change totals to admins", async () => {
         const response = await getSummary();
         const body = await response.json();
         expect(response.status).toBe(200);
-        expect(body).toEqual({ accountCount: 24, profileChangeCount: 9 });
+        expect(body).toEqual({
+            accountCount: 24,
+            pendingApprovalCount: 6,
+            profileChangeCount: 9,
+            residentsBySitio: [
+                { sitio: "Sitio Uno", count: 15 },
+                { sitio: "Not specified", count: 9 },
+            ],
+            requestCounts: { PENDING: 3, ISSUED: 7 },
+            requestTypeCounts: { BARANGAY_CLEARANCE: 5 },
+            requestTrends: expect.arrayContaining([
+                expect.objectContaining({ month: expect.stringMatching(/^\d{4}-\d{2}$/), count: 2 }),
+            ]),
+            certificatesIssuedThisMonth: 4,
+        });
+        expect(body.requestTrends).toHaveLength(6);
+        expect(mocks.countAccounts).toHaveBeenCalledOnce();
+        expect(mocks.countPendingApprovals).toHaveBeenCalledOnce();
+        expect(mocks.groupRequestsByStatus).toHaveBeenCalledOnce();
+        expect(mocks.groupRequestsByType).toHaveBeenCalledOnce();
+        expect(mocks.countMonthlyRequests).toHaveBeenCalledTimes(6);
+        expect(mocks.countCertificatesIssuedThisMonth).toHaveBeenCalledOnce();
         expect(mocks.countProfileChanges).toHaveBeenCalledWith({
             where: { action: "RESIDENT_PROFILE_UPDATED", entity: "ResidentProfile" },
         });

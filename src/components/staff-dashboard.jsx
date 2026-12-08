@@ -1,22 +1,24 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowDownToLine, ArrowRight, Check, Clock3, FileCheck2, Files, LoaderCircle, RefreshCw, Search, ShieldCheck, UserRound, X } from "lucide-react";
 import { requestStatusLabels } from "@/lib/request-presentation";
 import { readJsonResponse } from "@/lib/client-response";
 import { StaffResidentApprovals } from "@/components/staff-resident-approvals";
+import styles from "./dashboard.module.css";
 const titles = {
     BARANGAY_CLEARANCE: "Barangay clearance",
     CERTIFICATE_OF_RESIDENCY: "Certificate of residency",
     BARANGAY_ID: "Barangay ID",
     CERTIFICATE_OF_INDIGENCY: "Certificate of indigency",
 };
-const badge = {
-    PENDING: "bg-[#fff4df] text-[#986c21]",
-    IN_REVIEW: "bg-[#edf3fb] text-[#55739b]",
-    APPROVED: "bg-[#e8f3ec] text-[#38704e]",
-    ISSUED: "bg-[#e8f3ec] text-[#38704e]",
-    REJECTED: "bg-[#fcece8] text-[#a45442]",
+const statusClass = {
+    PENDING: styles.statusPending,
+    IN_REVIEW: styles.statusReview,
+    APPROVED: styles.statusApproved,
+    ISSUED: styles.statusIssued,
+    REJECTED: styles.statusRejected,
 };
 export function StaffDashboard({ staffName, initialProfile, section = "dashboard", initialPage, isAdministrator = false, }) {
     const router = useRouter();
@@ -31,10 +33,12 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
     const [nextPage, setNextPage] = useState(initialPage?.nextPage ?? null);
     const [totalCount, setTotalCount] = useState(initialPage?.totalCount ?? 0);
     const [statusCounts, setStatusCounts] = useState(initialPage?.counts ?? {});
+    const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
     const [busy, setBusy] = useState(false);
     const [savingProfile, setSavingProfile] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const reduceMotion = useReducedMotion();
     const hasDisplayName = !staffName.includes("@");
     const refresh = useCallback(async () => {
         try {
@@ -118,6 +122,10 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
     async function process(action) {
         if (!selected)
             return;
+        if (action === "reject" && !window.confirm("Decline this request? The resident will see your review note."))
+            return;
+        if (action === "issue" && !window.confirm("Issue this certificate and make it available to the resident?"))
+            return;
         setBusy(true);
         setError("");
         setNotice("");
@@ -165,22 +173,31 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
             setSavingProfile(false);
         }
     }
-    return (<>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="eyebrow">{section === "dashboard" ? "REQUEST PROCESSING" : isAdministrator ? "ADMIN ACCOUNT" : "STAFF WORKSPACE"}</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] sm:text-[34px]">{section === "dashboard" ? hasDisplayName ? `Good day, ${staffName.split(" ")[0]}.` : "Staff workspace" : `Your ${isAdministrator ? "administrator" : "staff"} profile`}</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">{section === "dashboard" ? "Review resident accounts and requests, then issue verified documents." : `Manage the details shown in your ${isAdministrator ? "administrator" : "staff"} account.`}</p></div>
+    const pageTitle = section === "dashboard" ? hasDisplayName ? `Good day, ${staffName.split(" ")[0]}.` : "Staff workspace" : `Your ${isAdministrator ? "administrator" : "staff"} profile`;
+    const pageDescription = section === "dashboard" ? "Review resident accounts and requests, then issue verified documents." : `Manage the details shown in your ${isAdministrator ? "administrator" : "staff"} account.`;
+    return (<div className={styles.dashboard}>
+      <div className={styles.pageHeader}>
+        <div className={styles.headingText}>
+          <p className={styles.kicker}>{section === "dashboard" ? "STAFF WORKSPACE" : isAdministrator ? "ADMIN ACCOUNT" : "STAFF PROFILE"}</p>
+          <h1 className={styles.title}>{pageTitle}</h1>
+          <p className={styles.description}>{pageDescription}</p>
+        </div>
         {section === "dashboard" && <button aria-busy={loading} className="button-secondary" disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={14}/> Refresh queue</button>}
       </div>
 
-      {section === "dashboard" && <div className="mt-7 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {section === "dashboard" && <motion.div animate="visible" className={styles.metricGrid} initial={reduceMotion ? false : "hidden"} variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}>
         {[
-                { title: "Awaiting review", count: counts.pending, icon: Clock3, tone: "text-[#b98532]" },
-                { title: "In review", count: counts.review, icon: Search, tone: "text-[#607fa4]" },
-                { title: "Documents issued", count: counts.issued, icon: FileCheck2, tone: "text-[#508064]" },
-                { title: "Declined", count: counts.rejected, icon: Files, tone: "text-[#a66758]" },
-            ].map(({ title, count, icon: Icon, tone }) => <div className={`card flex items-center gap-3 p-4 ${title === "Awaiting review" ? "border-[#eadfc5] bg-[#fffdf8]" : ""}`} key={title}><span className={`flex h-9 w-9 items-center justify-center rounded-lg bg-[#f2f5f1] ${tone}`}><Icon size={17}/></span><div><p className="text-[10px] font-semibold text-[#68766d]">{title}</p><p className="mt-0.5 text-[22px] font-semibold text-[#304238]">{loading ? "—" : count}</p></div></div>)}
-      </div>}
+                { title: "Resident approvals", count: pendingApprovalCount, note: "Accounts awaiting review", icon: UserRound, tone: "amber" },
+                { title: "Requests to process", count: counts.pending, note: "New document requests", icon: Clock3, tone: "amber" },
+                { title: "In review", count: counts.review, note: "Currently being processed", icon: Search, tone: "indigo" },
+                { title: "Certificates issued", count: counts.issued, note: "All-time issued total", icon: FileCheck2, tone: "teal" },
+            ].map(({ title, count, note, icon: Icon, tone }) => <motion.article className={styles.metricCard} key={title} variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0, transition: { duration: reduceMotion ? 0 : 0.22 } } }}>
+              <div><p className={styles.metricLabel}>{title}</p><p className={styles.metricValue}>{loading && title !== "Resident approvals" ? "—" : count.toLocaleString("en-PH")}</p><p className={styles.metricNote}>{note}</p></div>
+              <span className={styles.metricIcon} data-tone={tone}><Icon aria-hidden="true" size={17}/></span>
+            </motion.article>)}
+      </motion.div>}
 
-      {section === "dashboard" && <StaffResidentApprovals />}
+      {section === "dashboard" && <StaffResidentApprovals onCountChange={setPendingApprovalCount}/>}
 
       {section === "profile" && <section className="card mt-6 max-w-[820px] p-5 sm:p-7">
         <div className="mb-4 flex items-start gap-3">
@@ -207,10 +224,10 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
       {notice && <p aria-live="polite" className="mt-4 flex items-center gap-2 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[12px] text-[#3d754e]"><Check size={14}/>{notice}</p>}
       {error && <p aria-live="polite" className="mt-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[12px] text-[#a14d3d]">{error}</p>}
 
-      {section === "dashboard" && <div className="mt-7 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,.78fr)]">
-        <section className="card min-w-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf0ed] p-4">
-            <div><p className="eyebrow">APPLICATIONS</p><h2 className="mt-1 text-[16px] font-semibold">Request queue</h2></div>
+      {section === "dashboard" && <div className={styles.staffLayout}>
+        <section className={`card min-w-0 overflow-hidden ${styles.panel}`}>
+          <div className={styles.queueHeader}>
+            <div><p className={styles.kicker}>APPLICATIONS</p><h2 className={styles.panelTitle}>Request queue</h2></div>
             <label className="relative min-w-[150px] flex-1 sm:max-w-[190px]"><Search className="absolute left-2.5 top-3 text-[#87948b]" size={14}/><input aria-label="Search requests" className="field min-h-[40px] pl-8 text-[11px]" onChange={(event) => setSearch(event.target.value)} placeholder="Search name or ref." value={search}/></label>
           </div>
           <div className="flex gap-1 overflow-x-auto border-b border-[#edf0ed] px-3 py-2">
@@ -218,10 +235,15 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
           </div>
           {loading ? <div className="flex justify-center py-12"><LoaderCircle className="animate-spin text-[#83958a]" size={17}/></div>
                 : visible.length === 0 ? <div className="px-5 py-12 text-center"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#f0f4ef] text-[#799481]"><Files size={18}/></span><p className="mt-3 text-[12px] font-semibold text-[#526057]">No matching requests</p><p className="mt-1 text-[10px] text-[#9ba49e]">Try another filter or check back later.</p></div>
-                    : <div className="max-h-[610px] divide-y divide-[#edf0ed] overflow-y-auto">
-                {visible.map((row) => <button aria-pressed={selected?.id === row.id} className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#fafbf9] ${selected?.id === row.id ? "bg-[#f5f8f4]" : ""}`} key={row.id} onClick={() => { setSelected(row); setRemarks(""); }} type="button">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eff4ef] text-[#638470]"><Files size={15}/></span>
-                  <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-1.5"><span className="truncate text-[11px] font-semibold text-[#35463b]">{row.resident?.fullName ?? "Resident"}</span><span className={`rounded-full px-1.5 py-0.5 text-[8px] font-bold ${badge[row.status]}`}>{requestStatusLabels[row.status]}</span></span><span className="mt-1 block truncate text-[10px] text-[#89938c]">{titles[row.type] ?? row.type} · {row.referenceNo}</span><span className="mt-1 block text-[9px] text-[#a1aaa3]">{new Date(row.submittedAt).toLocaleDateString("en-PH")}</span></span><ArrowRight className="mt-2 shrink-0 text-[#a5afa8]" size={14}/>
+                    : <div className={styles.queueList}>
+                {visible.map((row) => <button aria-pressed={selected?.id === row.id} className={`${styles.requestRow} ${selected?.id === row.id ? styles.requestRowSelected : ""}`} key={row.id} onClick={() => { setSelected(row); setRemarks(""); }} type="button">
+                  <span aria-hidden="true" className={styles.requestRowIcon}><Files size={15}/></span>
+                  <span className={styles.requestRowContent}>
+                    <span className="flex flex-wrap items-center gap-2"><span className={styles.requestRowTitle}>{row.resident?.fullName ?? "Resident"}</span><span className={`${styles.statusBadge} ${statusClass[row.status] ?? ""}`}>{requestStatusLabels[row.status]}</span></span>
+                    <span className={styles.requestRowMeta}>{titles[row.type] ?? row.type} · {row.referenceNo}</span>
+                    <span className={styles.requestRowMeta}>{new Date(row.submittedAt).toLocaleDateString("en-PH")}</span>
+                  </span>
+                  <ArrowRight aria-hidden="true" className="mt-2 shrink-0 text-slate-400" size={14}/>
                 </button>)}
               </div>}
           {!loading && totalCount > 0 && <div className="flex items-center justify-between gap-2 border-t border-[#edf0ed] px-4 py-3">
@@ -230,15 +252,14 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
           </div>}
         </section>
 
-        <section className="card overflow-hidden">
+        <section aria-labelledby="selected-request-title" className={`card overflow-hidden ${styles.panel}`}>
           {selected ? <>
-            <div className="border-b border-[#edf0ed] bg-[#fbfcfa] p-4">
-              <div className="flex items-start justify-between gap-2"><div><p className="eyebrow">REQUEST DETAILS</p><h2 className="mt-1 text-[16px] font-semibold leading-5">{titles[selected.type] ?? selected.type}</h2></div><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${badge[selected.status]}`}>{requestStatusLabels[selected.status]}</span></div>
-              <p className="mt-2 text-[10px] text-[#89938c]">{selected.referenceNo}</p>
+            <div className={styles.panelHeader}>
+              <div><p className={styles.kicker}>REQUEST DETAILS</p><h2 className={styles.panelTitle} id="selected-request-title">{titles[selected.type] ?? selected.type}</h2><p className={styles.panelHint}>{selected.referenceNo}</p></div><span className={`${styles.statusBadge} ${statusClass[selected.status] ?? ""}`}>{requestStatusLabels[selected.status]}</span>
             </div>
-            <div className="space-y-4 p-4">
+            <div className={`${styles.detailContent} space-y-4`}>
               <div className="flex items-start gap-2"><UserRound className="mt-0.5 shrink-0 text-[#75917f]" size={14}/><div><p className="text-[11px] font-semibold text-[#425348]">{selected.resident?.fullName ?? "Resident"}</p><p className="mt-0.5 break-all text-[10px] text-[#8c978f]">{selected.resident?.email}</p></div></div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className={styles.detailPair}>
                 <div><p className="text-[9px] uppercase tracking-wide text-[#9aa49d]">Address</p><p className="mt-1 text-[10px] leading-4 text-[#57665c]">{selected.resident?.address ?? "—"}</p></div>
                 <div><p className="text-[9px] uppercase tracking-wide text-[#9aa49d]">Contact</p><p className="mt-1 text-[10px] text-[#57665c]">{selected.resident?.phone ?? "—"}</p><p className="mt-1 text-[9px] text-[#9aa49d]">DOB · {selected.resident?.dateOfBirth ?? "—"}</p></div>
               </div>
@@ -265,5 +286,5 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
         </section>
       </div>}
       <p className="mt-5 flex items-center gap-1.5 text-[10px] text-[#a1aaa3]"><ShieldCheck size={12}/> All staff actions are recorded in the system audit log.</p>
-    </>);
+    </div>);
 }

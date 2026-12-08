@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
     getSession: vi.fn(),
     withRlsContext: vi.fn(),
     findResidents: vi.fn(),
+    countPendingResidents: vi.fn(),
     findResident: vi.fn(),
     updateResidents: vi.fn(),
     createAudit: vi.fn(),
@@ -31,12 +32,14 @@ describe("staff resident account approvals", () => {
                 createdAt: new Date("2026-11-01T10:00:00.000Z"),
                 profile: { fullNameEncrypted: "resident-name", addressEncrypted: "street, Sitio Uno", sitio: "Sitio Uno" },
             }]);
+            mocks.countPendingResidents.mockResolvedValue(1);
         mocks.findResident.mockResolvedValue({ isActive: false });
         mocks.updateResidents.mockResolvedValue({ count: 1 });
         mocks.createAudit.mockResolvedValue({});
         mocks.withRlsContext.mockImplementation(async (_session, operation) => operation({
             user: {
                 findMany: mocks.findResidents,
+                count: mocks.countPendingResidents,
                 findFirst: mocks.findResident,
                 updateMany: mocks.updateResidents,
             },
@@ -47,6 +50,7 @@ describe("staff resident account approvals", () => {
         const response = await GET();
         const body = await response.json();
         expect(response.status).toBe(200);
+        expect(body.pendingCount).toBe(1);
         expect(body.residents[0]).toMatchObject({
             id: residentId,
             email: "resident@example.test",

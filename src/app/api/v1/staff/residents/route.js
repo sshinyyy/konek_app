@@ -10,28 +10,35 @@ export async function GET() {
             throw new ApiError(401, "Authentication required.");
         if (!isStaff(session))
             throw new ApiError(403, "Staff access required.");
-        const residents = await withRlsContext(session, async (tx) => {
-            const accounts = await tx.user.findMany({
-                where: { role: UserRole.RESIDENT, isActive: false },
-                take: 100,
-                orderBy: { createdAt: "asc" },
-                select: {
-                    id: true,
-                    email: true,
-                    createdAt: true,
-                    profile: { select: { fullNameEncrypted: true, addressEncrypted: true, sitio: true } },
-                },
-            });
-            return accounts.map((account) => ({
-                id: account.id,
-                email: account.email,
-                fullName: account.profile ? decrypt(account.profile.fullNameEncrypted) : "",
-                localAddress: account.profile ? decrypt(account.profile.addressEncrypted) : "",
-                sitio: account.profile?.sitio ?? "",
-                createdAt: account.createdAt,
-            }));
+        const { residents, pendingCount } = await withRlsContext(session, async (tx) => {
+            const where = { role: UserRole.RESIDENT, isActive: false };
+            const [accounts, pendingCount] = await Promise.all([
+                tx.user.findMany({
+                    where,
+                    take: 100,
+                    orderBy: { createdAt: "asc" },
+                    select: {
+                        id: true,
+                        email: true,
+                        createdAt: true,
+                        profile: { select: { fullNameEncrypted: true, addressEncrypted: true, sitio: true } },
+                    },
+                }),
+                tx.user.count({ where }),
+            ]);
+            return {
+                pendingCount,
+                residents: accounts.map((account) => ({
+                    id: account.id,
+                    email: account.email,
+                    fullName: account.profile ? decrypt(account.profile.fullNameEncrypted) : "",
+                    localAddress: account.profile ? decrypt(account.profile.addressEncrypted) : "",
+                    sitio: account.profile?.sitio ?? "",
+                    createdAt: account.createdAt,
+                })),
+            };
         });
-        return Response.json({ residents }, { headers: { "Cache-Control": "private, no-store" } });
+        return Response.json({ residents, pendingCount }, { headers: { "Cache-Control": "private, no-store" } });
     }
     catch (error) {
         return errorResponse(error);

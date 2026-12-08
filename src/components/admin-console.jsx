@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Check, CircleAlert, FileCog, LoaderCircle, LockKeyhole, Plus, RefreshCw, ShieldCheck, UserCheck, UserRoundX, Users } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { Activity, ArrowUpRight, Check, CircleAlert, Clock3, FileCog, Files, LoaderCircle, LockKeyhole, Plus, RefreshCw, ShieldCheck, UserCheck, UserRoundX, Users, UserRound, ChartNoAxesColumnIncreasing } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
 import { AdminResidentsList } from "@/components/admin-residents";
+import styles from "./dashboard.module.css";
 async function fetchAdminData(section, signal) {
     const endpoints = section === "overview"
         ? ["staff", "settings", "audit", "residentSummary"]
@@ -34,7 +36,6 @@ async function fetchAdminData(section, signal) {
         else if (endpoint === "audit" && "audit" in result) {
             data.audit = result.audit;
             data.verifications = result.verifications;
-            data.adminActionCount = result.adminActionCount;
         }
         else if (endpoint === "residentSummary" && "accountCount" in result) {
             data.residentSummary = result;
@@ -81,6 +82,19 @@ const auditFieldLabels = {
     sealObjectKey: "official seal",
     signatureObjectKey: "official signature",
 };
+const requestStatusMeta = [
+    { key: "PENDING", label: "Pending", tone: "amber", color: "#eab308" },
+    { key: "IN_REVIEW", label: "In review", tone: "indigo", color: "#6366f1" },
+    { key: "APPROVED", label: "Approved", tone: "teal", color: "#0891b2" },
+    { key: "ISSUED", label: "Issued", tone: "green", color: "#15936b" },
+    { key: "REJECTED", label: "Declined", tone: "rose", color: "#e11d48" },
+];
+const documentTypeLabels = {
+    BARANGAY_CLEARANCE: "Barangay clearance",
+    CERTIFICATE_OF_RESIDENCY: "Certificate of residency",
+    BARANGAY_ID: "Barangay ID",
+    CERTIFICATE_OF_INDIGENCY: "Certificate of indigency",
+};
 function auditDetailText(details) {
     if (!details)
         return "";
@@ -112,8 +126,16 @@ export function AdminConsole({ email, section = "overview", }) {
     const [settings, setSettings] = useState(emptySettings);
     const [audit, setAudit] = useState([]);
     const [verifications, setVerifications] = useState([]);
-    const [adminActionCount, setAdminActionCount] = useState(0);
-    const [residentSummary, setResidentSummary] = useState({ accountCount: 0, profileChangeCount: 0 });
+    const [residentSummary, setResidentSummary] = useState({
+        accountCount: 0,
+        pendingApprovalCount: 0,
+        profileChangeCount: 0,
+        residentsBySitio: [],
+        requestCounts: {},
+        requestTypeCounts: {},
+        requestTrends: [],
+        certificatesIssuedThisMonth: 0,
+    });
     const [staffEmail, setStaffEmail] = useState("");
     const [staffPassword, setStaffPassword] = useState("");
     const [loading, setLoading] = useState(true);
@@ -122,6 +144,7 @@ export function AdminConsole({ email, section = "overview", }) {
     const [togglingStaffId, setTogglingStaffId] = useState(null);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const reduceMotion = useReducedMotion();
     const load = useCallback(async () => {
         try {
             const data = await fetchAdminData(section);
@@ -133,8 +156,6 @@ export function AdminConsole({ email, section = "overview", }) {
                 setAudit(data.audit);
             if (data.verifications)
                 setVerifications(data.verifications);
-            if (data.adminActionCount !== undefined)
-                setAdminActionCount(data.adminActionCount);
             if (data.residentSummary)
                 setResidentSummary(data.residentSummary);
         }
@@ -157,8 +178,6 @@ export function AdminConsole({ email, section = "overview", }) {
                 setAudit(data.audit);
             if (data.verifications)
                 setVerifications(data.verifications);
-            if (data.adminActionCount !== undefined)
-                setAdminActionCount(data.adminActionCount);
             if (data.residentSummary)
                 setResidentSummary(data.residentSummary);
         })
@@ -278,43 +297,27 @@ export function AdminConsole({ email, section = "overview", }) {
         }
     }
     const update = (key, value) => setSettings((current) => ({ ...current, [key]: value }));
-    return (<>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="eyebrow">ADMIN WORKSPACE</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] sm:text-[34px]">{section === "overview" ? "Administration" : section === "staff" ? "Staff accounts" : section === "settings" ? "Barangay setup" : section === "residents" ? "Resident profiles" : "Activity log"}</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">{section === "overview" ? "Manage staff access, resident profiles, and activity." : section === "staff" ? "Create and manage staff access." : section === "settings" ? "Manage official details used on issued certificates." : section === "residents" ? "Find resident accounts and review their full profiles." : "Review administrative actions and document verification activity."}</p></div>
+    return (<div className={styles.dashboard}>
+      <div className={styles.pageHeader}>
+        <div className={styles.headingText}>
+          <p className={styles.kicker}>ADMIN WORKSPACE</p>
+          <h1 className={styles.title}>{section === "overview" ? "Administration" : section === "staff" ? "Staff accounts" : section === "settings" ? "Barangay setup" : section === "residents" ? "Resident profiles" : "Activity log"}</h1>
+          <p className={styles.description}>{section === "overview" ? "A clear view of resident services, approvals, and barangay activity." : section === "staff" ? "Create and manage access to the staff workspace." : section === "settings" ? "Manage official details used on issued certificates." : section === "residents" ? "Find resident accounts and review their profiles." : "Review administrative actions and document verification activity."}</p>
+        </div>
         <button aria-busy={loading} className="button-secondary" disabled={loading} onClick={() => { setError(""); setLoading(true); void load(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={14}/> Refresh data</button>
       </div>
-      {section === "overview" && <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#e5ebe4] bg-[#f1f5f0] px-4 py-3">
-        <LockKeyhole className="mt-0.5 shrink-0 text-[#63836e]" size={15}/>
-        <p className="text-[11px] leading-5 text-[#66766b]"><span className="font-semibold">Signed in as {email}.</span> Administrative actions and document verification scans are recorded for review.</p>
-      </div>}
       {error && <p aria-live="polite" className="mt-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[12px] text-[#a14d3d]">{error}</p>}
       {notice && <p aria-live="polite" className="mt-4 flex items-center gap-2 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[12px] text-[#3d754e]"><Check size={14}/>{notice}</p>}
 
-      {section === "overview" && <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-                { label: "Accounts created", value: residentSummary.accountCount, icon: Users },
-                { label: "Resident profile changes", value: residentSummary.profileChangeCount, icon: UserCheck },
-                { label: "Staff accounts", value: staff.length, icon: Users },
-                { label: "Verification scans", value: verifications.length, icon: ShieldCheck },
-                { label: "Logged admin actions", value: adminActionCount, icon: Activity },
-            ].map(({ label: title, value, icon: Icon }) => <div className="card flex items-center gap-3 p-4" key={title}><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><Icon size={16}/></span><div><p className="text-[10px] text-[#87928a]">{title}</p><p className="mt-0.5 text-[21px] font-semibold text-[#304238]">{loading ? "—" : value}</p></div></div>)}
-      </div>}
-
-      {section === "overview" && <section className="mt-6">
-        <div className="mb-3"><p className="eyebrow">QUICK ACCESS</p><h2 className="mt-1 text-[18px] font-semibold tracking-tight text-[#2c4034]">Manage your workspace</h2></div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {[
-                { href: "/staff", title: "Request queue", detail: "Review applications and issue documents", icon: ShieldCheck },
-                { href: "/admin/residents", title: "Resident profiles", detail: "Search and review resident information", icon: Users },
-                { href: "/admin/staff", title: "Staff accounts", detail: "Manage access to the staff workspace", icon: Users },
-                { href: "/admin/settings", title: "Barangay setup", detail: "Update official certificate details", icon: FileCog },
-                { href: "/admin/activity", title: "Activity log", detail: "Review administrative and verification events", icon: Activity },
-            ].map(({ href, title, detail, icon: Icon }) => <Link className={`card group flex min-h-[92px] items-start gap-3 p-4 transition hover:-translate-y-0.5 hover:border-[#cbdacb] hover:shadow-md ${href === "/staff" ? "border-[#d4e2d5] bg-[#f7faf6]" : ""}`} href={href} key={href}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf4ed] text-[#5e8269]"><Icon size={18}/></span>
-            <span><span className="block text-[12px] font-semibold text-[#36483c]">{href === "/staff" ? "Review requests" : title}</span><span className="mt-1 block text-[10px] leading-4 text-[#87938a]">{detail}</span></span>
-          </Link>)}
-        </div>
-      </section>}
+      {section === "overview" && <AdminOverview
+        email={email}
+        loading={loading}
+        reduceMotion={reduceMotion}
+        residentSummary={residentSummary}
+        staff={staff}
+        audit={audit}
+        verifications={verifications}
+      />}
 
       {section === "settings" && <div className="mt-6 max-w-[900px]">
         <section className="card p-5" id="settings">
@@ -385,5 +388,181 @@ export function AdminConsole({ email, section = "overview", }) {
       </div>}
 
       {section === "residents" && <div className="mt-6"><AdminResidentsList /></div>}
-    </>);
+    </div>);
+}
+
+function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, audit, verifications }) {
+    const requestCounts = residentSummary.requestCounts ?? {};
+    const requestTypeCounts = residentSummary.requestTypeCounts ?? {};
+    const requestTrends = residentSummary.requestTrends ?? [];
+    const totalRequests = Object.values(requestCounts).reduce((total, count) => total + count, 0);
+    const pendingRequests = (requestCounts.PENDING ?? 0) + (requestCounts.IN_REVIEW ?? 0);
+    const statusSlices = requestStatusMeta.filter(({ key }) => (requestCounts[key] ?? 0) > 0);
+    const donutStops = statusSlices.map(({ key, color }, index) => {
+        const startCount = statusSlices.slice(0, index).reduce((total, status) => total + (requestCounts[status.key] ?? 0), 0);
+        const start = (startCount / Math.max(totalRequests, 1)) * 100;
+        const end = start + ((requestCounts[key] ?? 0) / Math.max(totalRequests, 1)) * 100;
+        return `${color} ${start}% ${end}%`;
+    });
+    const donutBackground = donutStops.length
+        ? `conic-gradient(${donutStops.join(", ")})`
+        : "conic-gradient(#e2e8f0 0 100%)";
+    const sitos = (residentSummary.residentsBySitio ?? []).slice(0, 6);
+    const maxSitioCount = Math.max(1, ...sitos.map(({ count }) => count));
+    const types = Object.entries(requestTypeCounts)
+        .map(([type, count]) => ({ type, count, label: documentTypeLabels[type] ?? type }))
+        .sort((left, right) => right.count - left.count);
+    const maxTypeCount = Math.max(1, ...types.map(({ count }) => count));
+    const maxMonthlyRequests = Math.max(1, ...requestTrends.map(({ count }) => count));
+    const recentActivities = [
+        ...audit.map((item) => ({
+            id: `audit-${item.id}`,
+            label: auditActionLabels[item.action] ?? item.action.replaceAll("_", " ").toLowerCase(),
+            actor: item.actor?.role?.toLowerCase() ?? "system",
+            date: item.createdAt,
+        })),
+        ...verifications.map((item) => ({
+            id: `verification-${item.id}`,
+            label: item.isAuthentic ? "Document verification completed" : "Unrecognized document scanned",
+            actor: "public verification",
+            date: item.verifiedAt,
+        })),
+    ].sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime()).slice(0, 5);
+    const metrics = [
+        { label: "Resident accounts", value: residentSummary.accountCount, note: "Registered resident profiles", icon: Users, tone: "green" },
+        { label: "Awaiting approval", value: residentSummary.pendingApprovalCount, note: "Resident accounts to review", icon: UserCheck, tone: "amber" },
+        { label: "Requests to process", value: pendingRequests, note: "Pending or in review", icon: Clock3, tone: "indigo" },
+        { label: "Certificates issued", value: residentSummary.certificatesIssuedThisMonth, note: "Issued this month", icon: Files, tone: "teal" },
+    ];
+    const quickLinks = [
+        { href: "/admin/residents", title: "Resident profiles", caption: "Search and review accounts", icon: UserRound },
+        { href: "/staff", title: "Request queue", caption: "Review and issue documents", icon: ShieldCheck },
+        { href: "/admin/staff", title: "Staff accounts", caption: `${staff.filter((member) => member.isActive).length} active staff`, icon: Users },
+        { href: "/admin/settings", title: "Barangay setup", caption: "Official certificate details", icon: FileCog },
+    ];
+    const stagger = {
+        hidden: {},
+        visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.055 } },
+    };
+    const entrance = {
+        hidden: { opacity: 0, y: 10 },
+        visible: { opacity: 1, y: 0, transition: { duration: reduceMotion ? 0 : 0.24, ease: "easeOut" } },
+    };
+
+    return (<section className={styles.adminOverview}>
+      <div className={styles.dashboardBanner}>
+        <LockKeyhole aria-hidden="true" size={15}/>
+        <span><strong>Signed in as {email}.</strong> Administrative activity and document verification scans are recorded for review.</span>
+      </div>
+      <motion.div animate="visible" className={styles.metricGrid} initial={reduceMotion ? false : "hidden"} variants={stagger}>
+        {metrics.map(({ label, value, note, icon: Icon, tone }) => <motion.article className={styles.metricCard} key={label} variants={entrance}>
+          <div>
+            <p className={styles.metricLabel}>{label}</p>
+            <p className={styles.metricValue}>{loading ? "—" : value.toLocaleString("en-PH")}</p>
+            <p className={styles.metricNote}>{note}</p>
+          </div>
+          <span className={styles.metricIcon} data-tone={tone}><Icon aria-hidden="true" size={17}/></span>
+        </motion.article>)}
+      </motion.div>
+
+      <div className={styles.overviewGrid}>
+        <div className={styles.analysisStack}>
+          <section aria-labelledby="resident-distribution-title" className={styles.panel}>
+            <header className={styles.panelHeader}>
+              <div><p className={styles.kicker}>RESIDENT DIRECTORY</p><h2 className={styles.panelTitle} id="resident-distribution-title">Residents by purok / sitio</h2><p className={styles.panelHint}>Counts are grouped using the resident profile’s sitio field.</p></div>
+              <ChartNoAxesColumnIncreasing aria-hidden="true" color="#64748b" size={18}/>
+            </header>
+            {loading ? <div aria-label="Loading resident distribution" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>
+                : sitos.length ? <div className={`${styles.panelBody} ${styles.chartList}`}>
+                  {sitos.map(({ sitio, count }) => <div className={styles.barRow} key={sitio}>
+                    <span className={styles.barLabel} title={sitio}>{sitio}</span>
+                    <span aria-label={`${count} residents`} className={styles.barTrack}><span className={styles.barFill} style={{ width: `${(count / maxSitioCount) * 100}%` }}/></span>
+                    <span className={styles.barValue}>{count}</span>
+                  </div>)}
+                </div> : <div className={styles.emptyState}><p className={styles.emptyTitle}>No resident profiles yet</p><p className={styles.emptyDescription}>Purok and sitio totals will appear as residents register.</p></div>}
+          </section>
+
+          <section aria-labelledby="request-types-title" className={styles.panel}>
+            <header className={styles.panelHeader}>
+              <div><p className={styles.kicker}>SERVICE DEMAND</p><h2 className={styles.panelTitle} id="request-types-title">Requests by document type</h2><p className={styles.panelHint}>Totals reflect document requests currently recorded in the system.</p></div>
+              <Files aria-hidden="true" color="#64748b" size={18}/>
+            </header>
+            {loading ? <div aria-label="Loading request types" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>
+                : types.length ? <div className={`${styles.panelBody} ${styles.chartList}`}>
+                  {types.map(({ type, count, label }) => <div className={styles.barRow} key={type}>
+                    <span className={styles.barLabel} title={label}>{label}</span>
+                    <span aria-label={`${count} requests`} className={styles.barTrack}><span className={styles.barFill} data-tone="indigo" style={{ width: `${(count / maxTypeCount) * 100}%` }}/></span>
+                    <span className={styles.barValue}>{count}</span>
+                  </div>)}
+                </div> : <div className={styles.emptyState}><p className={styles.emptyTitle}>No document requests yet</p><p className={styles.emptyDescription}>Request totals will appear here when residents submit applications.</p></div>}
+          </section>
+
+          <section aria-labelledby="request-trends-title" className={styles.panel}>
+            <header className={styles.panelHeader}>
+              <div><p className={styles.kicker}>SERVICE DEMAND</p><h2 className={styles.panelTitle} id="request-trends-title">Monthly request volume</h2><p className={styles.panelHint}>Requests submitted per month over the past six months.</p></div>
+              <Clock3 aria-hidden="true" color="#64748b" size={18}/>
+            </header>
+            {loading ? <div aria-label="Loading monthly request volume" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>
+                : requestTrends.some(({ count }) => count > 0) ? <div aria-label={`Monthly request totals: ${requestTrends.map(({ month, count }) => `${month}: ${count}`).join(", ")}`} className={styles.monthTrend} role="img">
+                  {requestTrends.map(({ month, count }) => <div className={styles.monthColumn} key={month} title={`${new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}: ${count} requests`}>
+                    <span className={styles.monthValue}>{count}</span>
+                    <span aria-hidden="true" className={styles.monthTrack}><span className={styles.monthFill} style={{ height: `${(count / maxMonthlyRequests) * 100}%` }}/></span>
+                    <span aria-hidden="true" className={styles.monthLabel}>{new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`))}</span>
+                  </div>)}
+                </div> : <div className={styles.emptyState}><p className={styles.emptyTitle}>No requests in this period</p><p className={styles.emptyDescription}>Monthly totals will appear here when residents submit requests.</p></div>}
+          </section>
+        </div>
+
+        <div className={styles.analysisStack}>
+          <section aria-labelledby="request-status-title" className={styles.panel}>
+            <header className={styles.panelHeader}>
+              <div><p className={styles.kicker}>PROCESSING OVERVIEW</p><h2 className={styles.panelTitle} id="request-status-title">Request status</h2></div>
+              <span className={styles.metricLabel}>{loading ? "—" : `${totalRequests.toLocaleString("en-PH")} total`}</span>
+            </header>
+            {loading ? <div aria-label="Loading request statuses" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div> : <div className={styles.statusChart}>
+              <div aria-label={`Request status breakdown for ${totalRequests} requests`} className={styles.donut} role="img" style={{ background: donutBackground }}>
+                <div className={styles.donutHole}><span className={styles.donutValue}>{totalRequests}</span><span className={styles.donutLabel}>requests</span></div>
+              </div>
+              <div className={styles.legend}>
+                {requestStatusMeta.map(({ key, label, tone }) => <div className={styles.legendItem} key={key}>
+                  <span className={styles.legendName}><span aria-hidden="true" className={styles.legendDot} data-tone={tone}/>{label}</span>
+                  <span className={styles.legendValue}>{requestCounts[key] ?? 0}</span>
+                </div>)}
+              </div>
+            </div>}
+          </section>
+
+          <section aria-labelledby="recent-activity-title" className={styles.panel}>
+            <header className={styles.panelHeader}>
+              <div><p className={styles.kicker}>AUDIT TRAIL</p><h2 className={styles.panelTitle} id="recent-activity-title">Recent activity</h2></div>
+              <Link aria-label="View all administrative activity" className="button-secondary min-h-8 px-2.5 text-[10px]" href="/admin/activity">View all <ArrowUpRight size={13}/></Link>
+            </header>
+            {loading ? <div className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>
+                : recentActivities.length ? <div className={styles.activityList}>
+                  {recentActivities.map((item) => <article className={styles.activityItem} key={item.id}>
+                    <span aria-hidden="true" className={styles.activityIcon}><Activity size={14}/></span>
+                    <div className={styles.activityText}>
+                      <p className={styles.activityLabel}>{item.label}</p>
+                      <p className={styles.activityDetail}>Recorded by {item.actor}</p>
+                    </div>
+                    <time className={styles.activityTime} dateTime={item.date}>{new Date(item.date).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</time>
+                  </article>)}
+                </div> : <div className={styles.emptyState}><p className={styles.emptyTitle}>No activity recorded</p><p className={styles.emptyDescription}>Administrative and verification events will appear here.</p></div>}
+          </section>
+        </div>
+      </div>
+
+      <section aria-labelledby="quick-access-title">
+        <header className={styles.panelHeader}>
+          <div><p className={styles.kicker}>WORKSPACE</p><h2 className={styles.panelTitle} id="quick-access-title">Quick access</h2></div>
+        </header>
+        <div className={styles.quickLinks}>
+          {quickLinks.map(({ href, title, caption, icon: Icon }) => <Link className={styles.quickLink} href={href} key={href}>
+            <span aria-hidden="true" className={styles.quickIcon}><Icon size={16}/></span>
+            <span><span className={styles.quickTitle}>{title}</span><span className={styles.quickCaption}>{caption}</span></span>
+            <ArrowUpRight aria-hidden="true" className="ml-auto shrink-0 text-slate-400" size={14}/>
+          </Link>)}
+        </div>
+      </section>
+    </section>);
 }

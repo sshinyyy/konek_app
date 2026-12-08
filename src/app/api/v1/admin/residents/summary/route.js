@@ -8,13 +8,58 @@ export async function GET() {
         if (session?.role !== UserRole.ADMIN)
             throw new ApiError(403, "System administrator access required.");
         const summary = await withRlsContext(session, async (tx) => {
-            const [accountCount, profileChangeCount] = await Promise.all([
-                tx.user.count(),
+            const now = new Date();
+            const currentMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+            const monthRanges = Array.from({ length: 6 }, (_, index) => {
+                const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1));
+                const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+                return {
+                    month: `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}`,
+                    start,
+                    end,
+                };
+            });
+            const [accountCount, pendingApprovalCount, profileChangeCount, residentsBySitio, requestStatuses, requestTypes, requestTrends, certificatesIssuedThisMonth] = await Promise.all([
+                tx.user.count({ where: { role: UserRole.RESIDENT } }),
+                tx.user.count({ where: { role: UserRole.RESIDENT, isActive: false } }),
                 tx.auditLog.count({
                     where: { action: "RESIDENT_PROFILE_UPDATED", entity: "ResidentProfile" },
                 }),
+                tx.residentProfile.groupBy({
+                    by: ["sitio"],
+                    _count: { _all: true },
+                }),
+                tx.documentRequest.groupBy({
+                    by: ["status"],
+                    _count: { _all: true },
+                }),
+                tx.documentRequest.groupBy({
+                    by: ["type"],
+                    _count: { _all: true },
+                }),
+                Promise.all(monthRanges.map(async ({ month, start, end }) => ({
+                    month,
+                    count: await tx.documentRequest.count({
+                        where: { submittedAt: { gte: start, lt: end } },
+                    }),
+                }))),
+                tx.issuedDocument.count({
+                    where: { issuedAt: { gte: currentMonthStart, lt: new Date(Date.UTC(currentMonthStart.getUTCFullYear(), currentMonthStart.getUTCMonth() + 1, 1)) } },
+                }),
             ]);
-            return { accountCount, profileChangeCount };
+            const residentsBySitioSummary = residentsBySitio
+                .map(({ sitio, _count }) => ({ sitio: sitio?.trim() || "Not specified", count: _count._all }))
+                .sort((left, right) => right.count - left.count);
+            return {
+                accountCount,
+                pendingApprovalCount,
+                profileChangeCount,
+                residentsBySitio: residentsBySitioSummary,
+                requestCounts: Object.fromEntries(requestStatuses.map(({ status, _count }) => [status, _count._all])),
+                requestTypeCounts: Object.fromEntries(requestTypes.map(({ type, _count }) => [type, _count._all])),
+                requestTrends,
+                certificatesIssuedThisMonth,
+            };
         });
         return Response.json(summary, { headers: { "Cache-Control": "private, no-store" } });
     }

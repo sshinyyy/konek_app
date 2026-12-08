@@ -2,13 +2,13 @@
 
 :root {
   color-scheme: light;
-  --ink: #22372d;
-  --muted: #738178;
-  --line: #e2e9e2;
-  --paper: #f4f7f3;
-  --green: #176044;
-  --green-deep: #104831;
-  --green-soft: #eaf3ec;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --paper: #f8fafc;
+  --green: #0f513e;
+  --green-deep: #0b4032;
+  --green-soft: #edf7f1;
 }
 
 @theme inline {
@@ -19,7 +19,7 @@
 
 * { box-sizing: border-box; }
 body {
-  background: var(--paper);
+  background: #f8fafc;
   color: var(--ink);
   font-family: Arial, Helvetica, sans-serif;
   font-size: 14px;
@@ -334,9 +334,7 @@ button:not(:disabled) { cursor: pointer; }
 
 body {
   font-family: Arial, "Segoe UI", Helvetica, sans-serif;
-  background:
-    radial-gradient(circle at 92% 0%, rgb(232 240 230 / 65%), transparent 24rem),
-    var(--paper);
+  background: var(--paper);
 }
 
 a, button, input, select, textarea {
@@ -376,18 +374,18 @@ a, button, input, select, textarea {
 .card {
   border-color: #dee7df;
   border-radius: 16px;
-  box-shadow: 0 8px 24px rgb(31 64 43 / 4%);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 3%);
 }
 
 .field {
   min-height: 44px;
-  border-color: #d6e0d7;
+  border-color: #e2e8f0;
   border-radius: 10px;
   font-size: 13px;
 }
 
 .field:hover {
-  border-color: #b9cabc;
+  border-color: #cbd5e1;
 }
 
 .button-primary,

@@ -1,22 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, FileCheck2, FilePlus2, Files, LoaderCircle, RefreshCw, ShieldCheck, UploadCloud, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowDownToLine, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, FileCheck2, FilePlus2, Files, LoaderCircle, RefreshCw, ShieldCheck, UploadCloud, UserRound, X } from "lucide-react";
 import { getResidentRequestNextStep, requestStatusLabels } from "@/lib/request-presentation";
 import { readJsonResponse } from "@/lib/client-response";
 import { getSupportingFileIssue, getSupportingFileMimeType } from "@/lib/supporting-file-validation";
+import styles from "./dashboard.module.css";
 const documentNames = {
     BARANGAY_CLEARANCE: "Barangay clearance",
     CERTIFICATE_OF_RESIDENCY: "Certificate of residency",
     BARANGAY_ID: "Barangay ID",
     CERTIFICATE_OF_INDIGENCY: "Certificate of indigency",
 };
-const statusStyles = {
-    PENDING: "bg-[#fff4df] text-[#986c21]",
-    IN_REVIEW: "bg-[#edf3fb] text-[#55739b]",
-    APPROVED: "bg-[#e8f3ec] text-[#38704e]",
-    ISSUED: "bg-[#e8f3ec] text-[#38704e]",
-    REJECTED: "bg-[#fcece8] text-[#a45442]",
+const statusClass = {
+    PENDING: styles.statusPending,
+    IN_REVIEW: styles.statusReview,
+    APPROVED: styles.statusApproved,
+    ISSUED: styles.statusIssued,
+    REJECTED: styles.statusRejected,
 };
 async function getError(response) {
     const result = await readJsonResponse(response, "The request could not be completed.");
@@ -36,6 +38,7 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
     const [purpose, setPurpose] = useState("");
     const [files, setFiles] = useState([]);
     const [notice, setNotice] = useState("");
+    const reduceMotion = useReducedMotion();
     const requestLoad = useRef(null);
     const loadedPageCount = useRef(initialPage ? 1 : 0);
     const loadRequests = useCallback(() => {
@@ -183,38 +186,47 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
     }
     const pendingCount = (statusCounts.PENDING ?? 0) + (statusCounts.IN_REVIEW ?? 0);
     const issuedCount = statusCounts.ISSUED ?? 0;
-    return (<>
+    const greetingName = fullName.trim().split(/\s+/)[0] || "Resident";
+    return (<div className={`${styles.dashboard} ${styles.residentDashboard}`}>
       {section === "overview" ? <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">{today} <span className="px-1.5 text-[#c5cdc6]">·</span> RESIDENT PORTAL</p>
-          <h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] text-[#24372e] sm:text-[34px]">Good day, {fullName.split(" ")[0]}.</h1>
-          <p className="mt-1.5 text-[13px] text-[#7d8981]">Submit requests, track progress, and download issued documents.</p>
+      <div className={styles.residentHero}>
+        <div className={styles.heroGreeting}>
+          <span aria-hidden="true" className={styles.heroIcon}><ShieldCheck size={20}/></span>
+          <div>
+            <p className={styles.kicker}>{today} · RESIDENT PORTAL</p>
+            <h1 className={styles.title}>Good day, {greetingName}.</h1>
+            <p className={styles.description}>Submit requests, track progress, and download issued documents.</p>
+          </div>
         </div>
-        <Link className="button-primary" href="/requests"><FilePlus2 size={16}/> New request</Link>
+        <div className={styles.residentActions}>
+          <span className={styles.residentStatus}><Check aria-hidden="true" size={12}/> Account active</span>
+          <Link className="button-primary" href="/requests"><FilePlus2 size={15}/> New request</Link>
+        </div>
       </div>
 
-      <div className="mt-7 grid gap-3 sm:grid-cols-3">
+      <motion.div animate="visible" className={styles.residentStats} initial={reduceMotion ? false : "hidden"} variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}>
         {[
-                { label: "Total requests", value: totalCount, icon: Files, accent: "text-[#477661]", note: "All-time submissions" },
-                { label: "In progress", value: pendingCount, icon: Clock3, accent: "text-[#bc8936]", note: "Awaiting processing" },
-                { label: "Documents issued", value: issuedCount, icon: FileCheck2, accent: "text-[#477661]", note: "Ready to download" },
-            ].map(({ label, value, icon: Icon, accent, note }) => (<div className="card flex items-center justify-between p-4 sm:p-5" key={label}>
-            <div><p className="text-[12px] text-[#849087]">{label}</p><p className="mt-1 text-[25px] font-semibold tracking-tight text-[#26392f]">{loading ? "—" : value}</p><p className="mt-0.5 text-[10px] text-[#9aa49c]">{note}</p></div>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#f1f5f0] ${accent}`}><Icon size={18}/></span>
-          </div>))}
-      </div>
+                { label: "Total requests", value: totalCount, icon: Files, tone: "green", note: "All-time submissions" },
+                { label: "In progress", value: pendingCount, icon: Clock3, tone: "amber", note: "Pending or in review" },
+                { label: "Documents issued", value: issuedCount, icon: FileCheck2, tone: "teal", note: "Ready to download" },
+            ].map(({ label, value, icon: Icon, tone, note }) => <motion.article className={styles.metricCard} key={label} variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0, transition: { duration: reduceMotion ? 0 : 0.22 } } }}>
+              <div><p className={styles.metricLabel}>{label}</p><p className={styles.metricValue}>{loading ? "—" : value.toLocaleString("en-PH")}</p><p className={styles.metricNote}>{note}</p></div>
+              <span className={styles.metricIcon} data-tone={tone}><Icon aria-hidden="true" size={17}/></span>
+            </motion.article>)}
+      </motion.div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-[#e3e9e4] py-3">
-        <p className="flex items-center gap-2 text-[12px] text-[#64746a]"><ShieldCheck size={15} className="text-[#477661]"/> Issued documents include a QR code for authenticity checks.</p>
-        <a className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#175b43] hover:underline" href="/verify">Verify a document <ArrowUpRight size={14}/></a>
+      <div className={styles.residentActions}>
+        <Link className="button-secondary" href="/profile"><UserRound size={14}/> Manage profile</Link>
+        <Link className="button-secondary" href="/verify"><ShieldCheck size={14}/> Verify a document <ArrowUpRight size={13}/></Link>
+        <p className="flex items-center gap-2 text-[10px] text-slate-500"><ShieldCheck size={14} className="text-emerald-700"/> Issued documents include a QR code for authenticity checks.</p>
       </div>
-      </> : <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="eyebrow">RESIDENT SERVICES</p><h1 className="mt-2 text-[30px] font-semibold tracking-[-.04em] text-[#24372e] sm:text-[34px]">Your requests</h1><p className="mt-1.5 text-[13px] text-[#7d8981]">Submit an application and follow its progress.</p></div>
+      </> : <div className={styles.pageHeader}>
+        <div className={styles.headingText}><p className={styles.kicker}>RESIDENT SERVICES</p><h1 className={styles.title}>Your requests</h1><p className={styles.description}>Submit an application and follow its progress.</p></div>
         <button className="button-primary" onClick={() => setShowForm((value) => !value)} type="button"><FilePlus2 size={16}/> {showForm ? "Hide form" : "New request"}</button>
       </div>}
 
-      {showForm && (<section className="card mt-7 p-5 sm:p-6">
+      <AnimatePresence initial={false}>
+      {showForm && (<motion.section animate={{ opacity: 1, height: "auto", y: 0 }} className={`card overflow-hidden ${styles.panel}`} exit={reduceMotion ? undefined : { opacity: 0, height: 0, y: -8 }} initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} style={{ transformOrigin: "top" }}>
           <div className="flex items-start justify-between">
             <div><p className="eyebrow">NEW APPLICATION</p><h2 className="mt-1 text-[19px] font-semibold tracking-tight">Request a document</h2></div>
             <button aria-label="Close request form" className="button-icon flex h-9 w-9 items-center justify-center text-[22px] leading-none text-[#9aa49e]" onClick={() => setShowForm(false)} type="button">×</button>
@@ -276,32 +288,33 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
               <button aria-busy={submitting} className="button-primary" disabled={submitting} type="submit">{submitting ? <><LoaderCircle className="animate-spin" size={15}/> Submitting…</> : <>Submit request <ArrowRight size={15}/></>}</button>
             </div>
           </form>
-        </section>)}
+        </motion.section>)}
+      </AnimatePresence>
 
       {notice && <p aria-live="polite" className="mt-4 flex items-center gap-2 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[12px] text-[#3d754e]"><Check size={15}/>{notice}</p>}
       {error && <p aria-live="polite" className="mt-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[12px] text-[#a14d3d]">{error}</p>}
 
-      <section className="mt-8" id="requests">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div><p className="eyebrow">YOUR ACTIVITY</p><h2 className="mt-1 text-[19px] font-semibold tracking-tight">{section === "overview" ? "Recent requests" : "All requests"}</h2></div>
+      <section aria-labelledby="resident-request-list-title" id="requests">
+        <div className={styles.queueHeader}>
+          <div><p className={styles.kicker}>YOUR ACTIVITY</p><h2 className={styles.panelTitle} id="resident-request-list-title">{section === "overview" ? "Recent requests" : "All requests"}</h2></div>
           <div className="flex items-center gap-2">
             {section === "overview" && <Link className="button-secondary min-h-[35px] text-[11px]" href="/requests">View all <ArrowRight size={13}/></Link>}
             <button aria-busy={loading} className="button-secondary min-h-[35px] text-[11px]" disabled={loading || submitting} onClick={() => { setLoading(true); void loadRequests(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={13}/> Refresh</button>
           </div>
         </div>
-        <div className="card overflow-hidden">
-          {loading ? <div className="flex items-center justify-center gap-2 py-14 text-[12px] text-[#909b94]"><LoaderCircle className="animate-spin" size={16}/>Loading your requests…</div>
-            : totalCount === 0 ? (<div className="flex flex-col items-center px-5 py-12 text-center">
+        <div className={`card overflow-hidden ${styles.panel}`}>
+          {loading ? <div aria-label="Loading requests" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>
+            : totalCount === 0 ? (<div className={styles.emptyState}>
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#eff4ef] text-[#70937d]"><Files size={20}/></span>
-                <p className="mt-3 text-[14px] font-semibold text-[#36473d]">Your first request starts here.</p>
-                <p className="mt-1 text-[12px] text-[#8a958e]">Apply online and follow its progress right from your dashboard.</p>
+                <p className={styles.emptyTitle}>Your first request starts here.</p>
+                <p className={styles.emptyDescription}>Apply online and follow its progress right from your dashboard.</p>
                 <button className="button-secondary mt-4" onClick={() => setShowForm(true)} type="button"><FilePlus2 size={14}/> Start a request</button>
               </div>) : (<div className="divide-y divide-[#edf0ed]">
-                {(section === "overview" ? requests.slice(0, 4) : requests).map((request) => (<article className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" key={request.id}>
-                    <div className="flex min-w-0 items-start gap-3">
+                {(section === "overview" ? requests.slice(0, 4) : requests).map((request) => (<motion.article animate={{ opacity: 1, y: 0 }} className={styles.requestItem} initial={reduceMotion ? false : { opacity: 0, y: 6 }} key={request.id} transition={{ duration: reduceMotion ? 0 : 0.18 }}>
+                    <div className={styles.requestMain}>
                       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f0f4ef] text-[#60836e]"><Files size={16}/></span>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2"><p className="text-[13px] font-semibold text-[#33463b]">{documentNames[request.type] ?? request.type}</p><span className={`rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide ${statusStyles[request.status]}`}>{requestStatusLabels[request.status]}</span></div>
+                        <div className="flex flex-wrap items-center gap-2"><p className="text-[13px] font-semibold text-slate-800">{documentNames[request.type] ?? request.type}</p><span className={`${styles.statusBadge} ${statusClass[request.status] ?? ""}`}>{requestStatusLabels[request.status]}</span></div>
                         <p className="mt-1 text-[11px] text-[#87928a]">{request.referenceNo} <span className="px-1 text-[#cdd3ce]">·</span> {request.purpose}</p>
                         <p className="mt-1 text-[11px] font-medium text-[#526b5b]">{getResidentRequestNextStep(request.status, Boolean(request.remarks))}</p>
                         <p className="mt-1 flex items-center gap-1 text-[10px] text-[#a0a9a2]"><CalendarDays size={11}/> Submitted {new Date(request.submittedAt).toLocaleDateString("en-PH")}</p>
@@ -309,11 +322,11 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
                         {request.uploads.length > 0 && <p className="mt-1 text-[10px] text-[#8f9b93]">{request.uploads.length} supporting file{request.uploads.length === 1 ? "" : "s"}</p>}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2 pl-12 sm:pl-0">
+                    <div className={styles.requestActions}>
                       <a className="button-secondary min-h-[34px] text-[10px]" href={`/api/v1/requests/${request.id}/receipt`}><ArrowDownToLine size={13}/> Receipt</a>
                       {request.status === "ISSUED" && <a className="button-primary min-h-[34px] text-[10px]" href={`/api/v1/requests/${request.id}/download`}><ArrowDownToLine size={13}/> Certificate</a>}
                     </div>
-                  </article>))}
+                  </motion.article>))}
               </div>)}
           {section === "requests" && !loading && totalCount > 0 && <div className="flex items-center justify-between gap-2 border-t border-[#edf0ed] px-4 py-3">
             <p className="text-[10px] text-[#89938c]">Showing {requests.length} of {totalCount}</p>
@@ -322,5 +335,5 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
         </div>
       </section>
       <p className="mt-5 flex items-center gap-1.5 text-[10px] text-[#a1aaa3]"><ShieldCheck size={12}/> Personal records are encrypted and only used to process your barangay services.</p>
-    </>);
+    </div>);
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import { ArrowLeft, Landmark, LockKeyhole, ShieldCheck } from "lucide-react";
 import { redirect } from "next/navigation";
+import { AdministratorAccountEntrance } from "@/components/administrator-account-entrance";
 import { AppShell } from "@/components/app-shell";
 import { getSession } from "@/lib/auth";
 const accessResponsibilities = [
@@ -16,7 +17,7 @@ export default async function AdministratorAccountPage() {
     if (session.role !== UserRole.ADMIN)
         redirect("/");
     return (<AppShell role={session.role} email={session.email} fullName={session.email}>
-      <div className="mx-auto max-w-[860px]">
+      <AdministratorAccountEntrance className="mx-auto max-w-[860px]">
         <Link className="inline-flex min-h-10 items-center gap-2 text-[12px] font-semibold text-[#557760] hover:text-[#174f38]" href="/admin/staff">
           <ArrowLeft size={15}/> Staff accounts
         </Link>
@@ -76,6 +77,6 @@ export default async function AdministratorAccountPage() {
           <Link className="button-primary" href="/admin/staff">Return to staff accounts</Link>
           <Link className="button-secondary" href="/admin">Go to administration overview</Link>
         </div>
-      </div>
+      </AdministratorAccountEntrance>
     </AppShell>);
 }

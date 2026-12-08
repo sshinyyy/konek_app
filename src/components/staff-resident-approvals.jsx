@@ -1,13 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Check, LoaderCircle, UserCheck, Users } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
-export function StaffResidentApprovals() {
+import styles from "./dashboard.module.css";
+const noop = () => {};
+export function StaffResidentApprovals({ onCountChange = noop }) {
     const [residents, setResidents] = useState([]);
+    const [pendingCount, setPendingCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [busyId, setBusyId] = useState(null);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const reduceMotion = useReducedMotion();
     useEffect(() => {
         const controller = new AbortController();
         void fetch("/api/v1/staff/residents", { cache: "no-store", signal: controller.signal })
@@ -18,8 +23,11 @@ export function StaffResidentApprovals() {
             return result;
         })
             .then((result) => {
-            if (!controller.signal.aborted)
+            if (!controller.signal.aborted) {
                 setResidents(result.residents);
+                setPendingCount(result.pendingCount ?? result.residents.length);
+                onCountChange(result.pendingCount ?? result.residents.length);
+            }
         })
             .catch((reason) => {
             if (!controller.signal.aborted)
@@ -30,7 +38,7 @@ export function StaffResidentApprovals() {
                 setLoading(false);
         });
         return () => controller.abort();
-    }, []);
+    }, [onCountChange]);
     async function approveResident(resident) {
         setBusyId(resident.id);
         setError("");
@@ -40,7 +48,11 @@ export function StaffResidentApprovals() {
             const result = await readJsonResponse(response, "This resident account could not be approved.");
             if (!response.ok)
                 throw new Error(result.error ?? "This resident account could not be approved.");
-            setResidents((current) => current.filter((entry) => entry.id !== resident.id));
+            const remainingResidents = residents.filter((entry) => entry.id !== resident.id);
+            const remainingCount = Math.max(0, pendingCount - 1);
+            setResidents(remainingResidents);
+            setPendingCount(remainingCount);
+            onCountChange(remainingCount);
             setNotice(`${resident.fullName || resident.email} can now sign in.`);
         }
         catch (reason) {
@@ -50,23 +62,29 @@ export function StaffResidentApprovals() {
             setBusyId(null);
         }
     }
-    return (<section aria-labelledby="resident-approvals-title" className="card mt-6 overflow-hidden">
-      <div className="border-b border-[#edf0ed] p-4">
-        <p className="eyebrow">ACCOUNT REVIEW</p>
-        <h2 className="mt-1 text-[16px] font-semibold" id="resident-approvals-title">Resident accounts awaiting approval</h2>
-        <p className="mt-1 text-[10px] text-[#87928a]">Review the submitted name and local address before activating resident access.</p>
+    return (<motion.section animate={{ opacity: 1, y: 0 }} aria-labelledby="resident-approvals-title" className={`card mt-6 overflow-hidden ${styles.panel}`} initial={reduceMotion ? false : { opacity: 0, y: 8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} id="resident-approvals">
+      <div className={styles.panelHeader}>
+        <div>
+          <p className={styles.kicker}>ACCOUNT REVIEW</p>
+          <h2 className={styles.panelTitle} id="resident-approvals-title">Resident accounts awaiting approval</h2>
+          <p className={styles.panelHint}>Review the submitted name and local address before activating resident access.</p>
+        </div>
+        <span className={`${styles.statusBadge} ${styles.statusPending}`}><Users aria-hidden="true" size={13}/>{pendingCount}</span>
       </div>
       {error && <p aria-live="polite" className="m-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}
       {notice && <p aria-live="polite" className="m-4 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-3 py-2.5 text-[11px] text-[#3d754e]">{notice}</p>}
       {loading ? (<div className="flex justify-center py-8"><LoaderCircle className="animate-spin text-[#83958a]" size={17}/></div>) : residents.length ? (<div className="divide-y divide-[#edf0ed]">
-          {residents.map((resident) => (<div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" key={resident.id}>
+          {residents.map((resident) => (<div className={styles.requestItem} key={resident.id}>
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold text-[#46564b]">{resident.fullName || "Profile not completed"}</p>
+                <p className="truncate text-[11px] font-semibold text-slate-800">{resident.fullName || "Profile not completed"}</p>
                 <p className="mt-0.5 truncate text-[10px] text-[#839087]">{resident.email}</p>
                 <p className="mt-0.5 truncate text-[10px] text-[#839087]">{resident.localAddress || resident.sitio || "Local address not provided"}</p>
                 <time className="mt-0.5 block text-[9px] text-[#9aa49d]" dateTime={resident.createdAt}>Registered {new Date(resident.createdAt).toLocaleDateString("en-PH", { dateStyle: "medium" })}</time>
               </div>
-              <button aria-busy={busyId === resident.id} className="button-primary min-h-[34px] shrink-0 px-3 text-[10px]" disabled={busyId !== null} onClick={() => void approveResident(resident)} type="button">
+              <button aria-busy={busyId === resident.id} className="button-primary min-h-[34px] shrink-0 px-3 text-[10px]" disabled={busyId !== null} onClick={() => {
+                    if (window.confirm(`Approve ${resident.fullName || resident.email} to sign in?`))
+                        void approveResident(resident);
+                }} type="button">
                 {busyId === resident.id ? <LoaderCircle className="animate-spin" size={13}/> : <UserCheck size={13}/>}
                 Approve account
               </button>
@@ -76,5 +94,5 @@ export function StaffResidentApprovals() {
           <p className="mt-2 text-[11px] font-semibold text-[#68766d]">No accounts are waiting for review.</p>
         </div>)}
       {!loading && residents.length > 0 && <p className="flex items-center gap-1.5 border-t border-[#edf0ed] px-4 py-3 text-[9px] text-[#89958d]"><Check size={11}/>Approval actions are recorded in the activity log.</p>}
-    </section>);
+    </motion.section>);
 }

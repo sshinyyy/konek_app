@@ -1,16 +1,23 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, BadgeCheck, ChevronDown, Files, LayoutDashboard, LoaderCircle, LogOut, Menu, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Activity, BadgeCheck, Bell, ChevronDown, ChevronLeft, ChevronRight, Files, LayoutDashboard, Landmark, LoaderCircle, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import styles from "./app-shell.module.css";
 export function AppShell({ role, email, fullName, children }) {
     const pathname = usePathname();
     const router = useRouter();
     const [signOutError, setSignOutError] = useState("");
     const [signingOut, setSigningOut] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [searchValue, setSearchValue] = useState("");
+    const [searchOpen, setSearchOpen] = useState(false);
     const shellRef = useRef(null);
     const mobileMenuButtonRef = useRef(null);
+    const searchRef = useRef(null);
+    const reduceMotion = useReducedMotion();
     const nav = role === "RESIDENT"
         ? [
             { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -49,7 +56,11 @@ export function AppShell({ role, email, fullName, children }) {
     const section = role === "ADMIN" ? "System administration"
         : role === "STAFF" ? "Staff workspace"
             : "Resident portal";
-    const initials = fullName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    const displayName = (fullName || email || "Account").trim();
+    const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    const searchResults = searchValue.trim()
+        ? nav.filter((item) => item.label.toLowerCase().includes(searchValue.trim().toLowerCase()))
+        : [];
     useEffect(() => {
         if (!mobileMenuOpen)
             return;
@@ -89,6 +100,16 @@ export function AppShell({ role, email, fullName, children }) {
         setMobileMenuOpen(false);
         mobileMenuButtonRef.current?.focus();
     }
+    useEffect(() => {
+        if (!searchOpen)
+            return;
+        function closeSearch(event) {
+            if (!searchRef.current?.contains(event.target))
+                setSearchOpen(false);
+        }
+        document.addEventListener("pointerdown", closeSearch);
+        return () => document.removeEventListener("pointerdown", closeSearch);
+    }, [searchOpen]);
     async function signOut() {
         if (signingOut)
             return;
@@ -107,59 +128,130 @@ export function AppShell({ role, email, fullName, children }) {
             setSigningOut(false);
         }
     }
-    return (<div className="app-shell" ref={shellRef}>
-      {mobileMenuOpen && <button aria-label="Close navigation menu" className="mobile-nav-backdrop" onClick={closeMobileMenu} type="button"/>}
-      <aside aria-label="Workspace navigation" className={`sidebar ${mobileMenuOpen ? "mobile-open" : ""}`} id="workspace-navigation">
-        <Link className="sidebar-brand mb-7 flex items-center gap-3 px-2" href="/">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#145b43] text-white">
-            <span className="text-[19px] font-semibold">k.</span>
-          </span>
-          <span>
-            <span className="block text-[15px] font-bold tracking-tight text-[#243a30]">konek<span className="font-normal">barangay</span></span>
-            <span className="mt-0.5 block text-[10px] tracking-[.13em] text-[#88928c]">COMMUNITY SERVICES</span>
+    return (<div className={`${styles.shell} ${sidebarCollapsed ? styles.collapsed : ""}`} ref={shellRef}>
+      {mobileMenuOpen && <button aria-label="Close navigation menu" className={styles.backdropVisible} onClick={closeMobileMenu} type="button"/>}
+      <aside aria-label="Workspace navigation" className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""}`} id="workspace-navigation">
+        <Link aria-label="Konek Barangay home" className={styles.brand} href="/">
+          <span aria-hidden="true" className={styles.brandMark}><Landmark size={20}/></span>
+          <span className={styles.brandText}>
+            <span className={styles.brandName}>konekbarangay</span>
+            <span className={styles.brandCaption}>COMMUNITY SERVICES</span>
           </span>
         </Link>
-        <button aria-label="Close navigation menu" className="button-icon mobile-sidebar-close" onClick={closeMobileMenu} type="button">
+        <button aria-label="Close navigation menu" className={styles.mobileClose} onClick={closeMobileMenu} type="button">
           <X size={18}/>
         </button>
-        <p className="sidebar-label mb-2 px-3 text-[9px] font-bold tracking-[.12em] text-[#929d95]">WORKSPACE</p>
-        <nav aria-label="Pages" className="flex flex-col gap-1">
+        <p className={styles.navLabel}>Workspace</p>
+        <nav aria-label="Pages" className={styles.nav}>
           {nav.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href === "/admin/residents" && pathname.startsWith(`${href}/`));
-            return (<Link aria-current={active ? "page" : undefined} className={`nav-link ${active ? "active" : ""}`} href={href} key={href} onClick={() => setMobileMenuOpen(false)}>
-                <Icon size={17} strokeWidth={1.8}/>
-                <span>{label}</span>
+            return (<Link aria-current={active ? "page" : undefined} className={`${styles.navLink} ${active ? styles.navLinkActive : ""}`} href={href} key={href} onClick={() => {
+                    setMobileMenuOpen(false);
+                    setSearchOpen(false);
+                    setSearchValue("");
+                }} title={sidebarCollapsed ? label : undefined}>
+                <Icon aria-hidden="true" size={17} strokeWidth={1.9}/>
+                <span className={styles.navText}>{label}</span>
               </Link>);
         })}
         </nav>
-      </aside>
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-heading min-w-0">
-            <button aria-controls="workspace-navigation" aria-expanded={mobileMenuOpen} aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} className="button-icon mobile-menu-toggle" onClick={() => setMobileMenuOpen((isOpen) => !isOpen)} ref={mobileMenuButtonRef} type="button">
-              {mobileMenuOpen ? <X size={19}/> : <Menu size={19}/>}
-            </button>
-            <p className="hidden text-[10px] font-semibold uppercase tracking-[.13em] text-[#8b978f] sm:block">{section}</p>
-            <p className="truncate text-[13px] font-semibold text-[#35473c]">{pageTitle}</p>
+        <div className={styles.sidebarFooter}>
+          <div className={styles.accountMini}>
+            <span aria-hidden="true" className={styles.avatar}>{initials}</span>
+            <span className={styles.accountText}>
+              <span className={styles.accountName}>{displayName}</span>
+              <span className={styles.accountEmail}>{email}</span>
+            </span>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-2 text-[11px] font-medium text-[#64756b] sm:flex"><span className="h-2 w-2 rounded-full bg-[#59a77a]"/> Secure services</span>
-            <details className="group relative">
-              <summary aria-label={`Account options for ${fullName}`} className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-[#e4eae3] bg-white py-1 pl-1.5 pr-2 text-left transition-colors hover:bg-[#f7faf6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f9077] [&::-webkit-details-marker]:hidden">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#eff3ed] text-[10px] font-bold text-[#486658]">{initials}</span>
-                <span className="hidden min-w-0 sm:block">
-                  <span className="block max-w-[140px] truncate text-[11px] font-semibold text-[#34443b]">{fullName}</span>
-                  <span className="block max-w-[140px] truncate text-[10px] text-[#8a948e]">{email}</span>
-                </span>
-                <ChevronDown aria-hidden="true" className="text-[#748279] transition-transform group-open:rotate-180" size={14}/>
+          <button aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} className={styles.collapseButton} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} type="button">
+            {sidebarCollapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>}
+            <span className={styles.collapseText}>{sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
+          </button>
+        </div>
+      </aside>
+      <div className={styles.mainArea}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarStart}>
+            <button aria-controls="workspace-navigation" aria-expanded={mobileMenuOpen} aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} className={styles.mobileMenu} onClick={() => setMobileMenuOpen((isOpen) => !isOpen)} ref={mobileMenuButtonRef} type="button">
+              {mobileMenuOpen ? <X size={18}/> : <Menu size={18}/>}
+            </button>
+            <div aria-label={`${section}, ${pageTitle}`} className={styles.pageContext}>
+              <span className={styles.sectionName}>{section}</span>
+              <span className={styles.pageTitle}>{pageTitle}</span>
+            </div>
+          </div>
+          <div className={styles.topbarActions}>
+            <div className={styles.search} ref={searchRef}>
+              <Search aria-hidden="true" className={styles.searchIcon} size={15}/>
+              <label className={styles.srOnly} htmlFor="workspace-search">Search workspace pages</label>
+              <input
+                aria-label="Search workspace pages"
+                autoComplete="off"
+                id="workspace-search"
+                onChange={(event) => {
+                    setSearchValue(event.target.value);
+                    setSearchOpen(true);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                        setSearchOpen(false);
+                        setSearchValue("");
+                    }
+                    else if (event.key === "Enter" && searchResults[0]) {
+                        event.preventDefault();
+                        router.push(searchResults[0].href);
+                        setSearchValue("");
+                        setSearchOpen(false);
+                    }
+                }}
+                placeholder="Search pages"
+                value={searchValue}
+              />
+              {searchOpen && searchResults.length > 0 && <nav aria-label="Page search results" className={styles.searchResults}>
+                {searchResults.map(({ href, label, icon: Icon }) => <Link className={styles.searchResult} href={href} key={href} onClick={() => {
+                    setSearchOpen(false);
+                    setSearchValue("");
+                }}>
+                  <Icon aria-hidden="true" size={14}/>{label}
+                </Link>)}
+              </nav>}
+            </div>
+            <details className="relative">
+              <summary aria-label="Notifications" className={styles.iconButton}>
+                <Bell aria-hidden="true" size={17}/>
               </summary>
-              <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-52 rounded-xl border border-[#e4eae3] bg-white p-2 shadow-lg">
-                <Link className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[12px] font-medium text-[#58675e] transition-colors hover:bg-[#f7faf6] hover:text-[#145b43]" href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"}>
-                  <UserRound size={15}/>
-                  <span>Edit profile</span>
+              <div className={styles.notificationPopover}>
+                <p className={styles.popoverTitle}>Notifications</p>
+                <p className={styles.popoverDescription}>In-app alerts are not enabled yet. Check your workspace dashboard for current requests and account updates.</p>
+                <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/activity" : role === "STAFF" ? "/staff" : "/requests"} onClick={() => {
+                    setSearchValue("");
+                    setSearchOpen(false);
+                }}>
+                  <Activity aria-hidden="true" size={14}/>{role === "ADMIN" ? "Review activity" : role === "STAFF" ? "Open request queue" : "View my requests"}
                 </Link>
-                <button aria-busy={signingOut} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-[12px] font-medium text-[#58675e] transition-colors hover:bg-[#f7faf6] hover:text-[#145b43] disabled:opacity-60" disabled={signingOut} onClick={signOut} type="button">
-                  {signingOut ? <LoaderCircle className="animate-spin" size={15}/> : <LogOut size={15}/>}
+              </div>
+            </details>
+            <details className={`relative ${styles.profileDetails}`}>
+              <summary aria-label={`Account options for ${displayName}`} className={styles.profileSummary}>
+                <span aria-hidden="true" className={styles.avatar}>{initials}</span>
+                <span className={styles.accountText}>
+                  <span className={styles.accountName}>{displayName}</span>
+                  <span className={styles.accountEmail}>{email}</span>
+                </span>
+                <ChevronDown aria-hidden="true" className={styles.profileChevron} size={14}/>
+              </summary>
+              <div className={styles.profilePopover}>
+                <p className={styles.popoverTitle}>{displayName}</p>
+                <p className={styles.popoverDescription}>{email}</p>
+                <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"} onClick={() => {
+                    setSearchValue("");
+                    setSearchOpen(false);
+                }}>
+                  <UserRound aria-hidden="true" size={14}/><span>Edit profile</span>
+                </Link>
+                <button aria-busy={signingOut} className={styles.signOutButton} disabled={signingOut} onClick={signOut} type="button">
+                  {signingOut ? <LoaderCircle className="animate-spin" size={14}/> : <LogOut size={14}/>}
                   <span>{signingOut ? "Signing out…" : "Sign out"}</span>
                 </button>
               </div>
@@ -167,7 +259,18 @@ export function AppShell({ role, email, fullName, children }) {
           </div>
         </header>
         {signOutError && <p aria-live="polite" className="mx-5 mt-3 rounded-md bg-[#fff5f2] px-3 py-2 text-[11px] text-[#a14d3d]">{signOutError}</p>}
-        <main className="content-wrap">{children}</main>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.main
+            animate={{ opacity: 1, y: 0 }}
+            className={styles.content}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            key={pathname}
+            transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+          >
+            {children}
+          </motion.main>
+        </AnimatePresence>
       </div>
     </div>);
 }
