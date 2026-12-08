@@ -21,7 +21,7 @@ function AuthFormContent({ mode }) {
     const [form, setForm] = useState({
         email: "", password: "", firstName: "", middleName: "", lastName: "", suffix: "",
         dateOfBirth: "", street: "", purokSitio: "", barangay: "",
-        cityMunicipality: "", province: "", postalCode: "", phone: "", civilStatus: "Single",
+        cityMunicipality: "", province: "", postalCode: "", phone: "", civilStatus: "Single", gender: "",
     });
     const isRegister = mode === "register";
     const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
@@ -86,7 +86,7 @@ function AuthFormContent({ mode }) {
               {isRegister
             ? step === 1
                 ? "Access secure, convenient barangay services online."
-                : "Add your full legal name and address details so barangay documents can be prepared accurately. Review the privacy notice below."
+                : "Add your personal details and local address so barangay documents can be prepared accurately. Review the privacy notice below."
             : "Manage your requests and documents in one place."}
             </p>
         </motion.div>
@@ -106,10 +106,14 @@ function AuthFormContent({ mode }) {
                   <label className={labelClass}>Middle Name: <span className="font-normal text-[#8b968f]">(optional)</span><input autoComplete="additional-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("middleName", event.target.value)} value={form.middleName}/></label>
                   <label className={labelClass}>Suffix <span className="font-normal text-[#8b968f]">(optional; choose or type your own)</span><input autoComplete="honorific-suffix" className={`${inputClass} mt-1.5`} list="resident-suffix-options" maxLength={20} onChange={(event) => update("suffix", event.target.value)} value={form.suffix}/><datalist id="resident-suffix-options">{["Jr.", "Sr.", "II", "III", "IV", "V"].map((suffix) => <option key={suffix} value={suffix}/>)}</datalist></label>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label className={labelClass}>Date of birth<input className={`${inputClass} mt-1.5`} onChange={(event) => update("dateOfBirth", event.target.value)} required type="date" value={form.dateOfBirth}/></label>
                   <label className={labelClass}>Civil status<select className={`${inputClass} mt-1.5`} onChange={(event) => update("civilStatus", event.target.value)} value={form.civilStatus}>
                     {["Single", "Married", "Widowed", "Separated"].map((value) => <option key={value}>{value}</option>)}
+                  </select></label>
+                  <label className={labelClass}>Gender<select className={`${inputClass} mt-1.5`} onChange={(event) => update("gender", event.target.value)} required value={form.gender}>
+                    <option disabled value="">Select gender</option>
+                    {["Male", "Female"].map((value) => <option key={value}>{value}</option>)}
                   </select></label>
                 </div>
                 <fieldset className="space-y-3 rounded-xl border border-[#e8ede8] p-3.5">

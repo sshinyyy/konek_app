@@ -12,6 +12,30 @@ vi.mock("@/lib/rate-limit", () => ({ rateLimitResponse: mocks.rateLimitResponse 
 vi.mock("@/lib/crypto", () => ({ encrypt: (value) => `encrypted:${value}` }));
 vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "password-hash") } }));
 import { POST } from "@/app/api/v1/auth/register/route";
+const validRegistration = {
+    email: "Resident@Example.test",
+    password: "A-strong-password-123",
+    firstName: "Jordan",
+    middleName: "",
+    lastName: "Resident",
+    suffix: "",
+    dateOfBirth: "1990-04-12",
+    purokSitio: "Sitio Uno",
+    phone: "09123456789",
+    civilStatus: "Single",
+    gender: "Female",
+    privacyAcknowledged: true,
+};
+function registrationRequest(body) {
+    return new Request("https://barangay.example.test/api/v1/auth/register", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Origin: "https://barangay.example.test",
+        },
+        body: JSON.stringify(body),
+    });
+}
 describe("POST /api/v1/auth/register", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -31,26 +55,7 @@ describe("POST /api/v1/auth/register", () => {
         }));
     });
     it("creates an inactive resident and returns pending approval without a session cookie", async () => {
-        const response = await POST(new Request("https://barangay.example.test/api/v1/auth/register", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Origin: "https://barangay.example.test",
-            },
-            body: JSON.stringify({
-                email: "Resident@Example.test",
-                password: "A-strong-password-123",
-                firstName: "Jordan",
-                middleName: "",
-                lastName: "Resident",
-                suffix: "",
-                dateOfBirth: "1990-04-12",
-                purokSitio: "Sitio Uno",
-                phone: "09123456789",
-                civilStatus: "Single",
-                privacyAcknowledged: true,
-            }),
-        }));
+        const response = await POST(registrationRequest(validRegistration));
         expect(response.status).toBe(201);
         await expect(response.json()).resolves.toMatchObject({
             email: "resident@example.test",
@@ -67,8 +72,15 @@ describe("POST /api/v1/auth/register", () => {
                 sitio: "Sitio Uno",
                 streetAddressEncrypted: "encrypted:",
                 streetEncrypted: "encrypted:",
+                genderEncrypted: "encrypted:Female",
             }),
         }));
         expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("houseNumberEncrypted");
+    });
+    it("requires a supported gender before creating a resident account", async () => {
+        const response = await POST(registrationRequest({ ...validRegistration, gender: undefined }));
+        expect(response.status).toBe(400);
+        expect(mocks.createUser).not.toHaveBeenCalled();
+        expect(mocks.createProfile).not.toHaveBeenCalled();
     });
 });

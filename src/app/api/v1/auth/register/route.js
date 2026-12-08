@@ -7,14 +7,11 @@ import { assertSameOrigin, ApiError, errorResponse, readJson } from "@/lib/api";
 import { encrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import { rateLimitResponse } from "@/lib/rate-limit";
-import { formatResidentAddress, formatResidentName, residentIdentityAddressSchema } from "@/lib/resident-profile-schema";
+import { formatResidentAddress, formatResidentName, residentProfileSchema } from "@/lib/resident-profile-schema";
 export const runtime = "nodejs";
-const schema = residentIdentityAddressSchema.extend({
+const schema = residentProfileSchema.extend({
     email: z.email().max(320),
     password: z.string().min(12).max(128),
-    dateOfBirth: z.iso.date(),
-    phone: z.string().trim().regex(/^\d{11}$/),
-    civilStatus: z.enum(["Single", "Married", "Widowed", "Separated"]),
     privacyAcknowledged: z.literal(true),
 });
 export async function POST(request) {
@@ -65,6 +62,7 @@ export async function POST(request) {
                     postalCodeEncrypted: encrypt(input.postalCode),
                     phoneEncrypted: encrypt(input.phone),
                     civilStatusEncrypted: encrypt(input.civilStatus),
+                    genderEncrypted: encrypt(input.gender),
                 },
             });
             await transaction.auditLog.create({
