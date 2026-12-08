@@ -52,6 +52,8 @@ export async function POST(request: Request) {
           fullNameEncrypted: encrypt(formatResidentName(input)),
           dateOfBirthEncrypted: encrypt(input.dateOfBirth),
           addressEncrypted: encrypt(formatResidentAddress(input)),
+          streetAddressEncrypted: encrypt(input.street),
+          sitio: input.purokSitio,
           firstNameEncrypted: encrypt(input.firstName),
           middleNameEncrypted: encrypt(input.middleName),
           lastNameEncrypted: encrypt(input.lastName),

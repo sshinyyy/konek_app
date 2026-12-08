@@ -25,15 +25,23 @@ export async function POST(request: Request) {
     const parsed = schema.safeParse(await readJson(request));
     if (!parsed.success) throw new ApiError(400, "The file type or size is not allowed.");
     const input = parsed.data;
+    const target = await withRlsContext(session, (tx) =>
+      tx.documentRequest.findFirst({
+        where: { id: input.requestId, residentId: session.userId, status: "PENDING" },
+        select: { id: true },
+      }),
+    );
+    if (!target) throw new ApiError(404, "Open request not found.");
+
+    const extension = fileExtensionForMime(input.mimeType);
+    const objectKey = `quarantine/${session.userId}/${randomUUID()}.${extension}`;
+    const uploadUrl = await createUploadUrl(objectKey, input.mimeType, input.sizeBytes);
     const result = await withRlsContext(session, async (tx) => {
-      const target = await tx.documentRequest.findFirst({
+      const stillOpen = await tx.documentRequest.findFirst({
         where: { id: input.requestId, residentId: session.userId, status: "PENDING" },
         select: { id: true },
       });
-      if (!target) throw new ApiError(404, "Open request not found.");
-      const extension = fileExtensionForMime(input.mimeType);
-      const objectKey = `quarantine/${session.userId}/${randomUUID()}.${extension}`;
-      const uploadUrl = await createUploadUrl(objectKey, input.mimeType, input.sizeBytes);
+      if (!stillOpen) throw new ApiError(404, "Open request not found.");
       const upload = await tx.supportingDocument.create({
         data: {
           requestId: input.requestId,

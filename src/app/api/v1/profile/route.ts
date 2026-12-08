@@ -81,6 +81,8 @@ export async function PATCH(request: Request) {
           fullNameEncrypted: encrypt(fullName),
           dateOfBirthEncrypted: encrypt(value.dateOfBirth),
           addressEncrypted: encrypt(address),
+          streetAddressEncrypted: encrypt(value.street),
+          sitio: value.purokSitio,
           firstNameEncrypted: encrypt(value.firstName),
           middleNameEncrypted: encrypt(value.middleName),
           lastNameEncrypted: encrypt(value.lastName),
