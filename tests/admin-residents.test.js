@@ -49,6 +49,7 @@ describe("admin resident endpoints", () => {
                 id: "00000000-0000-4000-8000-000000000001",
                 email: "resident@example.test",
                 isActive: true,
+                isRejected: false,
                 createdAt: new Date("2026-11-01T10:00:00.000Z"),
                 profile: { fullNameEncrypted: "resident-name", sitio: "Sitio Uno" },
             }]);
@@ -79,6 +80,7 @@ describe("admin resident endpoints", () => {
                 email: "resident@example.test",
                 role: "RESIDENT",
                 isActive: true,
+                isRejected: false,
                 createdAt: new Date("2026-10-01T10:00:00.000Z"),
                 updatedAt: new Date("2026-11-01T10:00:00.000Z"),
             },
@@ -135,6 +137,7 @@ describe("admin resident endpoints", () => {
         expect(body.residents[0]).toMatchObject({
             id: "00000000-0000-4000-8000-000000000001",
             email: "resident@example.test",
+            isRejected: false,
             fullName: "decrypted:resident-name",
             sitio: "Sitio Uno",
         });
@@ -152,8 +155,17 @@ describe("admin resident endpoints", () => {
             where: {
                 role: "RESIDENT",
                 isActive: false,
+                isRejected: false,
                 profile: { is: { sitio: { contains: "Uno", mode: "insensitive" } } },
             },
+        }));
+    });
+    it("filters declined resident accounts separately from pending approvals", async () => {
+        const request = new Request("https://barangay.example.test/api/v1/admin/residents?status=rejected");
+        const response = await getResidents(request);
+        expect(response.status).toBe(200);
+        expect(mocks.findResidents).toHaveBeenCalledWith(expect.objectContaining({
+            where: { role: "RESIDENT", isRejected: true },
         }));
     });
     it("returns a resident's full profile and records administrator access", async () => {
@@ -163,6 +175,7 @@ describe("admin resident endpoints", () => {
         const body = await response.json();
         expect(response.status).toBe(200);
         expect(body.account.email).toBe("resident@example.test");
+        expect(body.account.isRejected).toBe(false);
         expect(body.profile).toMatchObject({
             fullName: "decrypted:resident-name",
             firstName: "decrypted:first-name",

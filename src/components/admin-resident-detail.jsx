@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle, LockKeyhole, UserRound, UserRoundCheck, UserRoundX } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
 function displayDate(value) {
     return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
@@ -16,6 +16,10 @@ export function AdminResidentDetail({ residentId }) {
     const [resident, setResident] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [decisionError, setDecisionError] = useState("");
+    const [decisionNotice, setDecisionNotice] = useState("");
+    const [decisionBusy, setDecisionBusy] = useState(false);
+    const [declineReason, setDeclineReason] = useState("");
     useEffect(() => {
         const controller = new AbortController();
         void (async () => {
@@ -37,6 +41,44 @@ export function AdminResidentDetail({ residentId }) {
         })();
         return () => controller.abort();
     }, [residentId]);
+    async function decideAccount(action) {
+        if (!resident || decisionBusy)
+            return;
+        if (action === "decline" && !declineReason.trim()) {
+            setDecisionError("Enter a reason before declining this account.");
+            return;
+        }
+        const actionLabel = action === "approve" ? "approve" : "decline";
+        if (!window.confirm(`Are you sure you want to ${actionLabel} ${resident.profile.fullName || resident.account.email}'s account?`))
+            return;
+        setDecisionBusy(true);
+        setDecisionError("");
+        setDecisionNotice("");
+        try {
+            const response = action === "approve"
+                ? await fetch(`/api/v1/staff/residents/${residentId}/activation`, { method: "PATCH" })
+                : await fetch(`/api/v1/admin/residents/${residentId}/decision`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "decline", reason: declineReason.trim() }),
+                });
+            const result = await readJsonResponse(response, `This resident account could not be ${actionLabel}d.`);
+            if (!response.ok)
+                throw new Error(result.error ?? `This resident account could not be ${actionLabel}d.`);
+            setResident((current) => current ? {
+                ...current,
+                account: { ...current.account, isActive: action === "approve", isRejected: action === "decline" },
+            } : current);
+            setDecisionNotice(action === "approve" ? "Resident account approved. The resident can now sign in." : "Resident account declined. The account and profile have been retained.");
+            setDeclineReason("");
+        }
+        catch (reason) {
+            setDecisionError(reason instanceof Error ? reason.message : `This resident account could not be ${actionLabel}d.`);
+        }
+        finally {
+            setDecisionBusy(false);
+        }
+    }
     return (<div className="mx-auto max-w-[1000px]">
       <Link className="button-secondary mb-5 min-h-[34px] px-3 text-[10px]" href="/admin/residents"><ArrowLeft size={13}/> Resident directory</Link>
       {loading && <p className="flex items-center gap-2 py-10 text-[12px] text-[#859189]"><LoaderCircle className="animate-spin" size={15}/>Loading resident profile…</p>}
@@ -47,8 +89,25 @@ export function AdminResidentDetail({ residentId }) {
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eff4ef] text-[#60836e]"><UserRound size={19}/></span>
             <div><p className="eyebrow">RESIDENT PROFILE</p><h1 className="mt-1 text-[24px] font-semibold tracking-[-.03em] text-[#2e4135]">{resident.profile.fullName}</h1><p className="mt-1 text-[11px] text-[#7d8981]">{resident.account.email}</p></div>
           </div>
-          <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${resident.account.isActive ? "bg-[#eef6ef] text-[#588166]" : "bg-[#fff3f0] text-[#a46b5c]"}`}>{resident.account.isActive ? "Active account" : "Pending approval"}</span>
+          <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${resident.account.isActive ? "bg-[#eef6ef] text-[#588166]" : resident.account.isRejected ? "bg-[#fff3f0] text-[#a46b5c]" : "bg-[#fff8e8] text-[#9a7431]"}`}>{resident.account.isActive ? "Active account" : resident.account.isRejected ? "Declined account" : "Pending approval"}</span>
         </div>
+        {decisionError && <p aria-live="polite" className="mb-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[11px] text-[#a14d3d]">{decisionError}</p>}
+        {decisionNotice && <p aria-live="polite" className="mb-4 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[11px] text-[#3d754e]">{decisionNotice}</p>}
+        {!resident.account.isActive && !resident.account.isRejected && <section aria-labelledby="resident-account-review-title" className="card mb-4 p-4">
+          <h2 className="text-[13px] font-semibold text-[#394a40]" id="resident-account-review-title">Account review</h2>
+          <p className="mt-1 text-[10px] text-[#7d8981]">Approve the account to enable sign-in, or decline it with a recorded reason. Declined accounts are retained and cannot sign in.</p>
+          <label className="mt-3 block text-[10px] font-semibold text-[#536157]" htmlFor="resident-decline-reason">Reason for declining</label>
+          <textarea className="field mt-1.5 min-h-[72px] w-full resize-y text-[11px]" id="resident-decline-reason" maxLength={1000} onChange={(event) => setDeclineReason(event.target.value)} placeholder="Explain what needs correction or why the account cannot be approved." value={declineReason}/>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button aria-busy={decisionBusy} className="button-primary min-h-[36px] px-3 text-[10px]" disabled={decisionBusy} onClick={() => void decideAccount("approve")} type="button">
+              {decisionBusy ? <LoaderCircle className="animate-spin" size={13}/> : <UserRoundCheck size={13}/>}Approve account
+            </button>
+            <button aria-busy={decisionBusy} className="button-secondary min-h-[36px] px-3 text-[10px] text-[#9a5047]" disabled={decisionBusy || !declineReason.trim()} onClick={() => void decideAccount("decline")} type="button">
+              {decisionBusy ? <LoaderCircle className="animate-spin" size={13}/> : <UserRoundX size={13}/>}Decline account
+            </button>
+          </div>
+        </section>}
+        {resident.account.isRejected && <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[10px] text-[#a14d3d]"><Check aria-hidden="true" size={13}/>This account was declined and is retained for audit purposes.</div>}
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#e5ebe4] bg-[#f7faf6] px-3 py-2.5 text-[10px] leading-5 text-[#6c7b70]">
           <LockKeyhole className="mt-0.5 shrink-0 text-[#63836e]" size={13}/>
           <p>Resident details are confidential. This profile access is recorded in the administration activity log.</p>

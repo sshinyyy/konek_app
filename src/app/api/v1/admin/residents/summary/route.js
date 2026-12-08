@@ -21,7 +21,7 @@ export async function GET() {
             });
             const [accountCount, pendingApprovalCount, profileChangeCount, residentsBySitio, requestStatuses, requestTypes, requestTrends, certificatesIssuedThisMonth] = await Promise.all([
                 tx.user.count({ where: { role: UserRole.RESIDENT } }),
-                tx.user.count({ where: { role: UserRole.RESIDENT, isActive: false } }),
+                tx.user.count({ where: { role: UserRole.RESIDENT, isActive: false, isRejected: false } }),
                 tx.auditLog.count({
                     where: { action: "RESIDENT_PROFILE_UPDATED", entity: "ResidentProfile" },
                 }),

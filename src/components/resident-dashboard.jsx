@@ -204,7 +204,7 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
         </div>
       </div>
 
-      <motion.div animate="visible" className={styles.residentStats} initial={reduceMotion ? false : "hidden"} variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}>
+      <motion.div animate="visible" className={styles.residentStats} initial="hidden" variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}>
         {[
                 { label: "Total requests", value: totalCount, icon: Files, tone: "green", note: "All-time submissions" },
                 { label: "In progress", value: pendingCount, icon: Clock3, tone: "amber", note: "Pending or in review" },
@@ -226,7 +226,7 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
       </div>}
 
       <AnimatePresence initial={false}>
-      {showForm && (<motion.section animate={{ opacity: 1, height: "auto", y: 0 }} className={`card overflow-hidden ${styles.panel} ${styles.requestFormPanel} p-4 sm:p-6`} exit={reduceMotion ? undefined : { opacity: 0, height: 0, y: -8 }} initial={reduceMotion ? false : { opacity: 0, height: 0, y: -8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} style={{ transformOrigin: "top" }}>
+      {showForm && (<motion.section animate={{ opacity: 1, height: "auto", y: 0 }} className={`card overflow-hidden ${styles.panel} ${styles.requestFormPanel} p-4 sm:p-6`} exit={reduceMotion ? undefined : { opacity: 0, height: 0, y: -8 }} initial={{ opacity: 0, height: 0, y: -8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} style={{ transformOrigin: "top" }}>
           <div className="flex items-start justify-between">
             <div><p className="eyebrow">NEW APPLICATION</p><h2 className="mt-1 text-[19px] font-semibold tracking-tight">Request a document</h2></div>
             <button aria-label="Close request form" className="button-icon flex h-9 w-9 items-center justify-center text-[22px] leading-none text-[#9aa49e]" onClick={() => setShowForm(false)} type="button">×</button>
@@ -310,7 +310,7 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
                 <p className={styles.emptyDescription}>Apply online and follow its progress right from your dashboard.</p>
                 <button className="button-secondary mt-4" onClick={() => setShowForm(true)} type="button"><FilePlus2 size={14}/> Start a request</button>
               </div>) : (<div className="divide-y divide-[#edf0ed]">
-                {(section === "overview" ? requests.slice(0, 4) : requests).map((request) => (<motion.article animate={{ opacity: 1, y: 0 }} className={styles.requestItem} initial={reduceMotion ? false : { opacity: 0, y: 6 }} key={request.id} transition={{ duration: reduceMotion ? 0 : 0.18 }}>
+                {(section === "overview" ? requests.slice(0, 4) : requests).map((request, index) => (<motion.article animate={{ opacity: 1, y: 0 }} className={styles.requestItem} initial={{ opacity: 0, y: 6 }} key={request.id} layout={!reduceMotion} transition={{ delay: reduceMotion ? 0 : Math.min(index, 4) * 0.025, duration: reduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}>
                     <div className={styles.requestMain}>
                       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f0f4ef] text-[#60836e]"><Files size={16}/></span>
                       <div className="min-w-0">

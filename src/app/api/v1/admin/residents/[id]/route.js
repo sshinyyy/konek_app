@@ -17,7 +17,7 @@ export async function GET(_request, context) {
                 where: { userId: id },
                 include: {
                     user: {
-                        select: { id: true, email: true, role: true, isActive: true, createdAt: true, updatedAt: true },
+                        select: { id: true, email: true, role: true, isActive: true, isRejected: true, createdAt: true, updatedAt: true },
                     },
                 },
             });
@@ -41,6 +41,7 @@ export async function GET(_request, context) {
                     id: profile.user.id,
                     email: profile.user.email,
                     isActive: profile.user.isActive,
+                    isRejected: profile.user.isRejected,
                     createdAt: profile.user.createdAt,
                     updatedAt: profile.user.updatedAt,
                 },

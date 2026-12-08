@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowDownToLine, ArrowRight, Check, Clock3, FileCheck2, Files, LoaderCircle, RefreshCw, Search, ShieldCheck, UserRound, X } from "lucide-react";
 import { requestStatusLabels } from "@/lib/request-presentation";
 import { readJsonResponse } from "@/lib/client-response";
@@ -185,7 +185,7 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
         {section === "dashboard" && <button aria-busy={loading} className="button-secondary" disabled={loading || busy} onClick={() => { setLoading(true); void refresh(); }} type="button"><RefreshCw className={loading ? "animate-spin" : ""} size={14}/> Refresh queue</button>}
       </div>
 
-      {section === "dashboard" && <motion.div animate="visible" className={styles.metricGrid} initial={reduceMotion ? false : "hidden"} variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}>
+      {section === "dashboard" && <motion.div animate="visible" className={styles.metricGrid} initial="hidden" variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}>
         {[
                 { title: "Resident approvals", count: pendingApprovalCount, note: "Accounts awaiting review", icon: UserRound, tone: "amber" },
                 { title: "Requests to process", count: counts.pending, note: "New document requests", icon: Clock3, tone: "amber" },
@@ -236,7 +236,8 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
           {loading ? <div className="flex justify-center py-12"><LoaderCircle className="animate-spin text-[#83958a]" size={17}/></div>
                 : visible.length === 0 ? <div className="px-5 py-12 text-center"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#f0f4ef] text-[#799481]"><Files size={18}/></span><p className="mt-3 text-[12px] font-semibold text-[#526057]">No matching requests</p><p className="mt-1 text-[10px] text-[#9ba49e]">Try another filter or check back later.</p></div>
                     : <div className={styles.queueList}>
-                {visible.map((row) => <button aria-pressed={selected?.id === row.id} className={`${styles.requestRow} ${selected?.id === row.id ? styles.requestRowSelected : ""}`} key={row.id} onClick={() => { setSelected(row); setRemarks(""); }} type="button">
+                <AnimatePresence initial={false}>
+                {visible.map((row, index) => <motion.button animate={{ opacity: 1, y: 0 }} aria-pressed={selected?.id === row.id} className={`${styles.requestRow} ${selected?.id === row.id ? styles.requestRowSelected : ""}`} exit={reduceMotion ? undefined : { opacity: 0, y: -4 }} initial={{ opacity: 0, y: 7 }} key={row.id} layout={!reduceMotion} onClick={() => { setSelected(row); setRemarks(""); }} transition={{ delay: reduceMotion ? 0 : Math.min(index, 4) * 0.025, duration: reduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }} type="button" whileHover={reduceMotion ? undefined : { x: 2 }} whileTap={reduceMotion ? undefined : { scale: 0.995 }}>
                   <span aria-hidden="true" className={styles.requestRowIcon}><Files size={15}/></span>
                   <span className={styles.requestRowContent}>
                     <span className="flex flex-wrap items-center gap-2"><span className={styles.requestRowTitle}>{row.resident?.fullName ?? "Resident"}</span><span className={`${styles.statusBadge} ${statusClass[row.status] ?? ""}`}>{requestStatusLabels[row.status]}</span></span>
@@ -244,7 +245,8 @@ export function StaffDashboard({ staffName, initialProfile, section = "dashboard
                     <span className={styles.requestRowMeta}>{new Date(row.submittedAt).toLocaleDateString("en-PH")}</span>
                   </span>
                   <ArrowRight aria-hidden="true" className="mt-2 shrink-0 text-slate-400" size={14}/>
-                </button>)}
+                </motion.button>)}
+                </AnimatePresence>
               </div>}
           {!loading && totalCount > 0 && <div className="flex items-center justify-between gap-2 border-t border-[#edf0ed] px-4 py-3">
             <p className="text-[10px] text-[#89938c]">Showing {rows.length} of {totalCount}</p>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Suspense, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { readJsonResponse } from "@/lib/client-response";
 const inputClass = "field";
@@ -16,6 +17,7 @@ function AuthFormContent({ mode }) {
     const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
     const [registrationPending, setRegistrationPending] = useState(false);
     const [step, setStep] = useState(1);
+    const reduceMotion = useReducedMotion();
     const [form, setForm] = useState({
         email: "", password: "", firstName: "", middleName: "", lastName: "", suffix: "",
         dateOfBirth: "", street: "", purokSitio: "", barangay: "",
@@ -70,12 +72,12 @@ function AuthFormContent({ mode }) {
         }
     }
     return (<main className="auth-page">
-      <section className="auth-panel">
+      <motion.section animate={{ opacity: 1, y: 0, scale: 1 }} className="auth-panel" initial={{ opacity: 0, y: 12, scale: 0.985 }} transition={{ duration: reduceMotion ? 0 : 0.36, ease: [0.22, 1, 0.36, 1] }}>
         <Link className="mb-7 flex items-center gap-2.5" href="/login">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#145b43] text-sm font-semibold text-white">k.</span>
           <span className="text-[14px] font-semibold text-[#253a30]">konek<span className="font-normal">barangay</span></span>
         </Link>
-        <div className="mb-6">
+        <motion.div animate={{ opacity: 1, y: 0 }} className="mb-6" initial={{ opacity: 0, y: 8 }} key={`${mode}-${isRegister ? step : "login"}`} transition={{ delay: reduceMotion ? 0 : 0.06, duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}>
             <p className="eyebrow">{isRegister ? `Create your account · Step ${step} of 2` : "Welcome back"}</p>
             <h2 className="mt-2 text-[29px] font-semibold tracking-[-.035em] text-[#23362d]">
               {isRegister ? (step === 1 ? "Let’s get you set up." : "Finish your resident profile.") : "Sign in to continue."}
@@ -87,13 +89,14 @@ function AuthFormContent({ mode }) {
                 : "Add your full legal name and address details so barangay documents can be prepared accurately. Review the privacy notice below."
             : "Manage your requests and documents in one place."}
             </p>
-        </div>
-        {registrationPending ? (<div className="rounded-xl border border-[#d9e9db] bg-[#f0f7f0] p-5 text-center">
+        </motion.div>
+        <AnimatePresence initial={false} mode="wait">
+        {registrationPending ? (<motion.div animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-[#d9e9db] bg-[#f0f7f0] p-5 text-center" exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} initial={{ opacity: 0, y: 8 }} key="registration-submitted" transition={{ duration: reduceMotion ? 0 : 0.2 }}>
             <ShieldCheck className="mx-auto text-[#4c805a]" size={24}/>
             <h3 className="mt-3 text-[15px] font-semibold text-[#304238]">Account submitted for review</h3>
             <p className="mt-2 text-[12px] leading-5 text-[#68766d]">Authorized barangay staff must review and activate your resident account before you can sign in.</p>
             <Link className="button-primary mt-4" href="/login">Return to sign in</Link>
-          </div>) : <form className="space-y-4" onSubmit={submit}>
+          </motion.div>) : <motion.form animate={{ opacity: 1, y: 0 }} className="space-y-4" exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} initial={{ opacity: 0, y: 8 }} key={`auth-form-${mode}-${step}`} onSubmit={submit} transition={{ duration: reduceMotion ? 0 : 0.2 }}>
             {isRegister && step === 2 && (<>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className={labelClass}>First Name:<input autoComplete="given-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("firstName", event.target.value)} required value={form.firstName}/></label>
@@ -139,7 +142,8 @@ function AuthFormContent({ mode }) {
               {busy ? "Please wait…" : isRegister && step === 1 ? <>Continue to profile <ArrowRight size={15}/></> : isRegister ? <>Create account <Check size={15}/></> : <>Sign in <ArrowRight size={15}/></>}
             </Button>
             {isRegister && step === 2 && (<button className="button-secondary w-full" onClick={() => setStep(1)} type="button"><ArrowLeft size={14}/> Back to account details</button>)}
-        </form>}
+        </motion.form>}
+        </AnimatePresence>
         {!registrationPending && <p className="mt-6 text-center text-[12px] text-[#7b867f]">
             {isRegister ? "Already registered?" : "New to the resident portal?"}{" "}
             <Link className="font-semibold text-[#145b43] hover:underline" href={isRegister ? "/login" : "/register"}>
@@ -147,7 +151,7 @@ function AuthFormContent({ mode }) {
             </Link>
         </p>}
         <p className="mt-7 flex items-center justify-center gap-1.5 text-[10px] text-[#9aa39d]"><ShieldCheck size={13}/> Your personal information is protected and encrypted.</p>
-      </section>
+      </motion.section>
     </main>);
 }
 export function AuthForm({ mode }) {

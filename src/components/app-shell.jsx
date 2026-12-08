@@ -45,7 +45,7 @@ export function AppShell({ role, email, fullName, children }) {
             : pathname === "/profile" || pathname === "/staff/profile" || pathname === "/admin/profile" ? "My profile"
                 : pathname === "/verify" ? "Document verification"
                     : pathname === "/admin/staff" ? "Staff accounts"
-                        : pathname === "/admin/administrator-account" ? "Administrator account setup"
+                        : pathname === "/admin/administrator-account" ? "Administrator accounts"
                             : pathname === "/admin/residents" ? "Resident profiles"
                                 : pathname.startsWith("/admin/residents/") ? "Resident profile"
                                     : pathname === "/admin/settings" ? "Barangay setup"
@@ -129,7 +129,9 @@ export function AppShell({ role, email, fullName, children }) {
         }
     }
     return (<div className={`${styles.shell} ${sidebarCollapsed ? styles.collapsed : ""}`} ref={shellRef}>
-      {mobileMenuOpen && <button aria-label="Close navigation menu" className={styles.backdropVisible} onClick={closeMobileMenu} type="button"/>}
+      <AnimatePresence initial={false}>
+        {mobileMenuOpen && <motion.button aria-label="Close navigation menu" animate={{ opacity: 1 }} className={styles.backdropVisible} exit={reduceMotion ? undefined : { opacity: 0 }} initial={{ opacity: 0 }} onClick={closeMobileMenu} transition={{ duration: reduceMotion ? 0 : 0.18 }} type="button"/>}
+      </AnimatePresence>
       <aside aria-label="Workspace navigation" className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""}`} id="workspace-navigation">
         <Link aria-label="Konek Barangay home" className={styles.brand} href="/">
           <span aria-hidden="true" className={styles.brandMark}><Landmark size={20}/></span>
@@ -261,12 +263,12 @@ export function AppShell({ role, email, fullName, children }) {
         {signOutError && <p aria-live="polite" className="mx-5 mt-3 rounded-md bg-[#fff5f2] px-3 py-2 text-[11px] text-[#a14d3d]">{signOutError}</p>}
         <AnimatePresence mode="wait" initial={false}>
           <motion.main
-            animate={{ opacity: 1, y: 0 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
             className={styles.content}
-            exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -3, scale: 0.998 }}
+            initial={{ opacity: 0, y: 8, scale: 0.995 }}
             key={pathname}
-            transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+            transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
             {children}
           </motion.main>

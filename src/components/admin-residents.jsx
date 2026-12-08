@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Search, UserRound, Users } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
 async function fetchResidents(search, sitio, status, cursor, signal) {
@@ -27,6 +28,7 @@ export function AdminResidentsList() {
     const [nextCursor, setNextCursor] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const reduceMotion = useReducedMotion();
     const load = useCallback(async (search, sitio, status, cursor, append = false) => {
         setLoading(true);
         setError("");
@@ -80,13 +82,15 @@ export function AdminResidentsList() {
               <option value="all">All statuses</option>
               <option value="pending">Pending approval</option>
               <option value="active">Active</option>
+              <option value="rejected">Declined</option>
             </select>
           <button aria-label="Search residents" className="button-secondary min-h-[36px] px-3" disabled={loading} type="submit"><Search size={14}/></button>
         </form>
       </div>
       {error && <p aria-live="polite" className="m-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}
       <div className="divide-y divide-[#f0f2ef]">
-        {residents.map((resident) => <Link className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#f8faf7]" href={`/admin/residents/${resident.id}`} key={resident.id}>
+        {residents.map((resident, index) => <motion.div animate={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 5 }} key={resident.id} layout={!reduceMotion} transition={{ delay: reduceMotion ? 0 : Math.min(index, 5) * 0.02, duration: reduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}>
+          <Link className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#f8faf7]" href={`/admin/residents/${resident.id}`}>
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#eff4ef] text-[#60836e]"><UserRound size={16}/></span>
             <span className="min-w-0">
@@ -96,10 +100,11 @@ export function AdminResidentsList() {
           </span>
           <span className="flex shrink-0 items-center gap-3">
             <span className="mr-auto text-[9px] text-[#839087]">{resident.sitio ? `Sitio / Purok: ${resident.sitio}` : ""}</span>
-            <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${resident.isActive ? "bg-[#eef6ef] text-[#588166]" : "bg-[#fff3f0] text-[#a46b5c]"}`}>{resident.isActive ? "Active" : "Pending approval"}</span>
+            <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${resident.isActive ? "bg-[#eef6ef] text-[#588166]" : resident.isRejected ? "bg-[#fff3f0] text-[#a46b5c]" : "bg-[#fff8e8] text-[#9a7431]"}`}>{resident.isActive ? "Active" : resident.isRejected ? "Declined" : "Pending approval"}</span>
             <time className="hidden text-[9px] text-[#909b94] sm:block" dateTime={resident.createdAt}>{new Date(resident.createdAt).toLocaleDateString("en-PH", { dateStyle: "medium" })}</time>
           </span>
-        </Link>)}
+          </Link>
+        </motion.div>)}
         {!loading && residents.length === 0 && !error && <div className="px-4 py-10 text-center">
           <Users className="mx-auto text-[#8b978f]" size={20}/>
           <p className="mt-2 text-[11px] text-[#8b978f]">No resident accounts found.</p>

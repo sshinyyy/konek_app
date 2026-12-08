@@ -449,3 +449,102 @@ a, button, input, select, textarea {
     border-radius: 18px;
   }
 }
+
+:root {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(ellipse at 6% 0%, rgb(223 237 227 / 40%), transparent 28rem),
+    var(--paper);
+}
+
+.card {
+  border-color: #e1e9e2;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgb(15 23 42 / 3.5%);
+  transition: border-color .2s var(--motion-ease), box-shadow .2s var(--motion-ease);
+}
+
+.field {
+  transition: border-color .18s var(--motion-ease), box-shadow .18s var(--motion-ease), background-color .18s var(--motion-ease);
+}
+
+.button-primary,
+.button-secondary,
+.button-danger,
+.button-icon {
+  transition-timing-function: var(--motion-ease);
+}
+
+.auth-panel {
+  border-color: rgb(226 232 240 / 88%);
+  box-shadow: 0 24px 70px rgb(15 45 29 / 8%);
+}
+
+@keyframes interface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes feedback-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: interface-enter .38s var(--motion-ease) both;
+  }
+
+  [aria-live="polite"],
+  [aria-live="assertive"] {
+    animation: feedback-enter .2s var(--motion-ease) both;
+  }
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: #d3e2d7;
+    box-shadow: 0 12px 30px rgb(20 61 39 / 6%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .card,
+  [aria-live="polite"],
+  [aria-live="assertive"] {
+    animation: none;
+  }
+
+  .field,
+  .button-primary,
+  .button-secondary,
+  .button-danger,
+  .button-icon {
+    transition-duration: .01ms;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, BadgeCheck, CircleAlert, LoaderCircle, Search, ShieldCheck } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
 function extractToken(value) {
@@ -20,6 +21,7 @@ export function VerificationPortal({ initialToken, embedded = false, }) {
     const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(Boolean(initialToken));
     const [error, setError] = useState("");
+    const reduceMotion = useReducedMotion();
     async function verify(value) {
         const token = extractToken(value);
         if (!token) {
@@ -58,7 +60,7 @@ export function VerificationPortal({ initialToken, embedded = false, }) {
             .catch((reason) => setError(reason instanceof Error ? reason.message : "The verification service is unavailable."))
             .finally(() => setBusy(false));
     }, [initialToken]);
-    return (<main className={embedded ? "px-0 py-0" : "min-h-screen bg-[#f6f8f5] px-4 py-8 sm:px-6 sm:py-12"}>
+    return (<motion.main animate={{ opacity: 1 }} className={embedded ? "px-0 py-0" : "min-h-screen bg-[#f6f8f5] px-4 py-8 sm:px-6 sm:py-12"} initial={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.28 }}>
       <div className="mx-auto max-w-[600px]">
         {!embedded && <Link className="inline-flex items-center gap-2 text-[12px] font-medium text-[#64746a] hover:text-[#145b43]" href="/login"><ArrowLeft size={14}/> Barangay services</Link>}
         {!embedded && <div className="mt-7 flex items-center gap-3">
@@ -78,7 +80,8 @@ export function VerificationPortal({ initialToken, embedded = false, }) {
 
         {error && <p aria-live="polite" className="mt-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[12px] text-[#a14d3d]">{error}</p>}
         {busy && !result && <div className="mt-5 flex items-center justify-center gap-2 py-8 text-[12px] text-[#87948b]"><LoaderCircle className="animate-spin" size={17}/>Checking the official issuance registry…</div>}
-        {result && (<section aria-live="polite" className={`mt-5 overflow-hidden rounded-xl border bg-white ${result.authentic ? "border-[#d9e9dd]" : "border-[#f0dad4]"}`}>
+        <AnimatePresence initial={false} mode="wait">
+        {result && (<motion.section animate={{ opacity: 1, y: 0 }} aria-live="polite" className={`mt-5 overflow-hidden rounded-xl border bg-white ${result.authentic ? "border-[#d9e9dd]" : "border-[#f0dad4]"}`} exit={reduceMotion ? undefined : { opacity: 0, y: -5 }} initial={{ opacity: 0, y: 8 }} key={`${result.authentic}-${result.referenceNo ?? "unmatched"}`} transition={{ duration: reduceMotion ? 0 : 0.22 }}>
             <div className={`flex items-center gap-3 px-5 py-4 ${result.authentic ? "bg-[#edf7ef]" : "bg-[#fff3ef]"}`}>
               <span className={`flex h-10 w-10 items-center justify-center rounded-full ${result.authentic ? "bg-[#d9eddd] text-[#35734d]" : "bg-[#f9ded7] text-[#a54f3f]"}`}>{result.authentic ? <BadgeCheck size={21}/> : <CircleAlert size={20}/>}</span>
               <div><p className={`text-[15px] font-bold ${result.authentic ? "text-[#286344]" : "text-[#9e4a3b]"}`}>{result.authentic ? "Authentic Document" : "Invalid / Forged Document"}</p><p className={`mt-0.5 text-[10px] ${result.authentic ? "text-[#62846a]" : "text-[#ad6b5e]"}`}>{result.message}</p></div>
@@ -93,8 +96,9 @@ export function VerificationPortal({ initialToken, embedded = false, }) {
                 ].map(([label, value]) => <div className="border-b border-[#f0f2ef] px-5 py-3.5" key={label}><p className="text-[9px] font-semibold uppercase tracking-wide text-[#98a29b]">{label}</p><p className="mt-1 text-[12px] font-medium text-[#435349]">{value}</p></div>)}
             </div>}
             <div className="flex items-start gap-2 border-t border-[#edf0ed] px-5 py-3"><ShieldCheck className="mt-0.5 shrink-0 text-[#819789]" size={14}/><p className="text-[10px] leading-5 text-[#89948c]">Verification status reflects the barangay issuance registry at the time this code was checked. A valid result does not replace any required physical checks.</p></div>
-          </section>)}
+          </motion.section>)}
+        </AnimatePresence>
         <p className="mt-7 text-center text-[10px] leading-5 text-[#9aa49d]">Need assistance? Visit your barangay office for help with official document verification.</p>
       </div>
-    </main>);
+    </motion.main>);
 }

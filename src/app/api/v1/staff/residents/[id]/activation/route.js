@@ -17,14 +17,16 @@ export async function PATCH(request, context) {
         await withRlsContext(session, async (tx) => {
             const account = await tx.user.findFirst({
                 where: { id, role: UserRole.RESIDENT },
-                select: { isActive: true },
+                select: { isActive: true, isRejected: true },
             });
             if (!account)
                 throw new ApiError(404, "Resident account not found.");
             if (account.isActive)
                 throw new ApiError(409, "This resident account is already active.");
+            if (account.isRejected)
+                throw new ApiError(409, "This resident account has already been declined.");
             const activated = await tx.user.updateMany({
-                where: { id, role: UserRole.RESIDENT, isActive: false },
+                where: { id, role: UserRole.RESIDENT, isActive: false, isRejected: false },
                 data: { isActive: true },
             });
             if (activated.count !== 1)

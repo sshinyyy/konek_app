@@ -18,7 +18,7 @@ export async function GET(request) {
         if (sitio.length > 100)
             throw new ApiError(400, "Sitio filters must be 100 characters or fewer.");
         const status = params.get("status") ?? "all";
-        if (!["all", "active", "pending"].includes(status)) {
+        if (!["all", "active", "pending", "rejected"].includes(status)) {
             throw new ApiError(400, "Choose a valid resident account status.");
         }
         const cursorValue = params.get("cursor");
@@ -30,7 +30,9 @@ export async function GET(request) {
                 where: {
                     role: UserRole.RESIDENT,
                     ...(search ? { email: { contains: search, mode: "insensitive" } } : {}),
-                    ...(status !== "all" ? { isActive: status === "active" } : {}),
+                    ...(status === "pending" ? { isActive: false, isRejected: false } : {}),
+                    ...(status === "active" ? { isActive: true } : {}),
+                    ...(status === "rejected" ? { isRejected: true } : {}),
                     ...(sitio ? { profile: { is: { sitio: { contains: sitio, mode: "insensitive" } } } } : {}),
                 },
                 take: pageSize + 1,
@@ -40,6 +42,7 @@ export async function GET(request) {
                     id: true,
                     email: true,
                     isActive: true,
+                    isRejected: true,
                     createdAt: true,
                     profile: { select: { fullNameEncrypted: true, sitio: true } },
                 },
@@ -51,6 +54,7 @@ export async function GET(request) {
                     id: resident.id,
                     email: resident.email,
                     isActive: resident.isActive,
+                    isRejected: resident.isRejected,
                     createdAt: resident.createdAt,
                     fullName: resident.profile ? decrypt(resident.profile.fullNameEncrypted) : "",
                     sitio: resident.profile?.sitio ?? "",

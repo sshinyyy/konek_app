@@ -11,7 +11,7 @@ export async function GET() {
         if (!isStaff(session))
             throw new ApiError(403, "Staff access required.");
         const { residents, pendingCount } = await withRlsContext(session, async (tx) => {
-            const where = { role: UserRole.RESIDENT, isActive: false };
+            const where = { role: UserRole.RESIDENT, isActive: false, isRejected: false };
             const [accounts, pendingCount] = await Promise.all([
                 tx.user.findMany({
                     where,

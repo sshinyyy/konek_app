@@ -52,12 +52,14 @@ const auditActionLabels = {
     USER_LOGIN: "User signed in",
     RESIDENT_REGISTERED: "Resident account registered",
     RESIDENT_ACCOUNT_APPROVED: "Resident account approved",
+    RESIDENT_ACCOUNT_DECLINED: "Resident account declined",
     DOCUMENT_REQUEST_SUBMITTED: "Document request submitted",
     REQUEST_REVIEW_STARTED: "Request review started",
     REQUEST_REJECTED: "Document request declined",
     DOCUMENT_ISSUED: "Document issued",
     STAFF_PROFILE_UPDATED: "Staff profile updated",
     STAFF_ACCOUNT_CREATED: "Staff account created",
+    ADMIN_ACCOUNT_CREATED: "Administrator account created",
     STAFF_ACCOUNT_ENABLED: "Staff account enabled",
     STAFF_ACCOUNT_DISABLED: "Staff account disabled",
     BARANGAY_SETTINGS_UPDATED: "Barangay certificate settings updated",
@@ -342,7 +344,7 @@ export function AdminConsole({ email, section = "overview", }) {
             <Link className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#dfe8df] bg-white p-3 transition-colors hover:border-[#b8cdbb] hover:bg-[#fbfcfa]" href="/admin/administrator-account">
               <span className="flex min-w-0 items-start gap-2.5">
                 <ShieldCheck className="mt-0.5 shrink-0 text-[#658772]" size={16}/>
-                <span><span className="block text-[11px] font-semibold text-[#46584b]">Administrator account setup</span><span className="mt-0.5 block text-[10px] leading-4 text-[#849087]">Read about secure provisioning for administrator access.</span></span>
+                <span><span className="block text-[11px] font-semibold text-[#46584b]">Administrator accounts</span><span className="mt-0.5 block text-[10px] leading-4 text-[#849087]">Create and track up to five administrator accounts.</span></span>
               </span>
               <span aria-hidden="true" className="shrink-0 text-[10px] font-semibold text-[#557760]">View</span>
             </Link>
@@ -454,7 +456,7 @@ function AdminOverview({ email, loading, reduceMotion, residentSummary, staff, a
         <LockKeyhole aria-hidden="true" size={15}/>
         <span><strong>Signed in as {email}.</strong> Administrative activity and document verification scans are recorded for review.</span>
       </div>
-      <motion.div animate="visible" className={styles.metricGrid} initial={reduceMotion ? false : "hidden"} variants={stagger}>
+      <motion.div animate="visible" className={styles.metricGrid} initial="hidden" variants={stagger}>
         {metrics.map(({ label, value, note, icon: Icon, tone }) => <motion.article className={styles.metricCard} key={label} variants={entrance}>
           <div>
             <p className={styles.metricLabel}>{label}</p>

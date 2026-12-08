@@ -62,7 +62,7 @@ export function StaffResidentApprovals({ onCountChange = noop }) {
             setBusyId(null);
         }
     }
-    return (<motion.section animate={{ opacity: 1, y: 0 }} aria-labelledby="resident-approvals-title" className={`card mt-6 overflow-hidden ${styles.panel}`} initial={reduceMotion ? false : { opacity: 0, y: 8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} id="resident-approvals">
+    return (<motion.section animate={{ opacity: 1, y: 0 }} aria-labelledby="resident-approvals-title" className={`card mt-6 overflow-hidden ${styles.panel}`} initial={{ opacity: 0, y: 8 }} transition={{ duration: reduceMotion ? 0 : 0.22 }} id="resident-approvals">
       <div className={styles.panelHeader}>
         <div>
           <p className={styles.kicker}>ACCOUNT REVIEW</p>
@@ -74,7 +74,7 @@ export function StaffResidentApprovals({ onCountChange = noop }) {
       {error && <p aria-live="polite" className="m-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}
       {notice && <p aria-live="polite" className="m-4 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-3 py-2.5 text-[11px] text-[#3d754e]">{notice}</p>}
       {loading ? (<div className="flex justify-center py-8"><LoaderCircle className="animate-spin text-[#83958a]" size={17}/></div>) : residents.length ? (<div className="divide-y divide-[#edf0ed]">
-          {residents.map((resident) => (<div className={styles.requestItem} key={resident.id}>
+          {residents.map((resident, index) => (<motion.div animate={{ opacity: 1, y: 0 }} className={styles.requestItem} initial={{ opacity: 0, y: 6 }} key={resident.id} transition={{ delay: reduceMotion ? 0 : Math.min(index, 5) * 0.025, duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}>
               <div className="min-w-0">
                 <p className="truncate text-[11px] font-semibold text-slate-800">{resident.fullName || "Profile not completed"}</p>
                 <p className="mt-0.5 truncate text-[10px] text-[#839087]">{resident.email}</p>
@@ -88,7 +88,7 @@ export function StaffResidentApprovals({ onCountChange = noop }) {
                 {busyId === resident.id ? <LoaderCircle className="animate-spin" size={13}/> : <UserCheck size={13}/>}
                 Approve account
               </button>
-            </div>))}
+            </motion.div>))}
         </div>) : (<div className="flex flex-col items-center px-4 py-8 text-center">
           <Users className="text-[#8b978f]" size={20}/>
           <p className="mt-2 text-[11px] font-semibold text-[#68766d]">No accounts are waiting for review.</p>
