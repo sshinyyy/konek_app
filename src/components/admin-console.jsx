@@ -560,7 +560,7 @@ function AdminOverview({ loading, reduceMotion, residentSummary, staff, audit, v
         <div className={styles.quickLinks}>
           {quickLinks.map(({ href, title, caption, icon: Icon }) => <Link className={styles.quickLink} href={href} key={href}>
             <span aria-hidden="true" className={styles.quickIcon}><Icon size={16}/></span>
-            <span><span className={styles.quickTitle}>{title}</span><span className={styles.quickCaption}>{caption}</span></span>
+            <span className={styles.quickText}><span className={styles.quickTitle}>{title}</span><span className={styles.quickCaption}>{caption}</span></span>
             <ArrowUpRight aria-hidden="true" className="ml-auto shrink-0 text-slate-400" size={14}/>
           </Link>)}
         </div>
