@@ -88,17 +88,17 @@ export function AdminResidentsList() {
           <h2 className="mt-1 text-[15px] font-semibold">Resident accounts</h2>
           <p className="mt-1 text-[10px] text-[#87928a]">Filter by registration status or sitio/purok. Profile access is recorded.</p>
         </div>
-        <form className="flex w-full flex-wrap gap-2 sm:w-auto" onSubmit={searchResidents}>
+        <form className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:w-auto sm:grid-cols-[minmax(180px,1fr)_auto]" onSubmit={searchResidents}>
           <label className="sr-only" htmlFor="resident-sitio">Filter by Purok or Sitio</label>
-          <input autoComplete="off" className="field min-h-[36px] min-w-0 text-[11px] sm:w-[200px]" id="resident-sitio" onChange={(event) => setSitioFilter(event.target.value)} placeholder="Purok / Sitio" type="search" value={sitioFilter}/>
+          <input autoComplete="off" className="field min-h-[36px] min-w-0 text-[11px]" id="resident-sitio" onChange={(event) => setSitioFilter(event.target.value)} placeholder="Purok / Sitio" type="search" value={sitioFilter}/>
+          <button aria-label="Search residents" className="button-secondary min-h-[36px] px-3" disabled={loading} type="submit"><Search size={14}/></button>
             <label className="sr-only" htmlFor="resident-status">Filter by account status</label>
-            <select className="field min-h-[36px] min-w-0 text-[11px] sm:w-[145px]" id="resident-status" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>
+            <select className="field col-span-2 min-h-[36px] min-w-0 text-[11px]" id="resident-status" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>
               <option value="all">All statuses</option>
               <option value="pending">Pending approval</option>
               <option value="active">Active</option>
               <option value="rejected">Declined</option>
             </select>
-          <button aria-label="Search residents" className="button-secondary min-h-[36px] px-3" disabled={loading} type="submit"><Search size={14}/></button>
         </form>
       </div>
       {error && <p aria-live="polite" className="m-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}

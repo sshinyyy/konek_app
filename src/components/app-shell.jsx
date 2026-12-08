@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Activity, BadgeCheck, Bell, ChevronDown, ChevronLeft, ChevronRight, Files, LayoutDashboard, Landmark, LoaderCircle, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import { Activity, BadgeCheck, Bell, ChevronDown, ChevronLeft, ChevronRight, Files, LayoutDashboard, Landmark, LoaderCircle, LogOut, Menu, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import styles from "./app-shell.module.css";
 export function AppShell({ role, email, fullName, children }) {
@@ -12,11 +12,8 @@ export function AppShell({ role, email, fullName, children }) {
     const [signingOut, setSigningOut] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-    const [searchValue, setSearchValue] = useState("");
-    const [searchOpen, setSearchOpen] = useState(false);
     const shellRef = useRef(null);
     const mobileMenuButtonRef = useRef(null);
-    const searchRef = useRef(null);
     const reduceMotion = useReducedMotion();
     const nav = role === "RESIDENT"
         ? [
@@ -43,9 +40,6 @@ export function AppShell({ role, email, fullName, children }) {
     const displayName = (fullName || email || "Account").trim();
     const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     const showAccountEmail = Boolean(email && displayName !== email && pathname !== "/profile");
-    const searchResults = searchValue.trim()
-        ? nav.filter((item) => item.label.toLowerCase().includes(searchValue.trim().toLowerCase()))
-        : [];
     useEffect(() => {
         if (!mobileMenuOpen)
             return;
@@ -85,16 +79,6 @@ export function AppShell({ role, email, fullName, children }) {
         setMobileMenuOpen(false);
         mobileMenuButtonRef.current?.focus();
     }
-    useEffect(() => {
-        if (!searchOpen)
-            return;
-        function closeSearch(event) {
-            if (!searchRef.current?.contains(event.target))
-                setSearchOpen(false);
-        }
-        document.addEventListener("pointerdown", closeSearch);
-        return () => document.removeEventListener("pointerdown", closeSearch);
-    }, [searchOpen]);
     async function signOut() {
         if (signingOut)
             return;
@@ -134,8 +118,6 @@ export function AppShell({ role, email, fullName, children }) {
             const active = pathname === href || (href === "/admin/residents" && pathname.startsWith(`${href}/`));
             return (<Link aria-current={active ? "page" : undefined} className={`${styles.navLink} ${active ? styles.navLinkActive : ""}`} href={href} key={href} onClick={() => {
                     setMobileMenuOpen(false);
-                    setSearchOpen(false);
-                    setSearchValue("");
                 }} title={sidebarCollapsed ? label : undefined}>
                 <Icon aria-hidden="true" size={17} strokeWidth={1.9}/>
                 <span className={styles.navText}>{label}</span>
@@ -157,42 +139,6 @@ export function AppShell({ role, email, fullName, children }) {
             </button>
           </div>
           <div className={styles.topbarActions}>
-            <div className={styles.search} ref={searchRef}>
-              <Search aria-hidden="true" className={styles.searchIcon} size={15}/>
-              <label className={styles.srOnly} htmlFor="workspace-search">Search workspace pages</label>
-              <input
-                aria-label="Search workspace pages"
-                autoComplete="off"
-                id="workspace-search"
-                onChange={(event) => {
-                    setSearchValue(event.target.value);
-                    setSearchOpen(true);
-                }}
-                onFocus={() => setSearchOpen(true)}
-                onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                        setSearchOpen(false);
-                        setSearchValue("");
-                    }
-                    else if (event.key === "Enter" && searchResults[0]) {
-                        event.preventDefault();
-                        router.push(searchResults[0].href);
-                        setSearchValue("");
-                        setSearchOpen(false);
-                    }
-                }}
-                placeholder="Search pages"
-                value={searchValue}
-              />
-              {searchOpen && searchResults.length > 0 && <nav aria-label="Page search results" className={styles.searchResults}>
-                {searchResults.map(({ href, label, icon: Icon }) => <Link className={styles.searchResult} href={href} key={href} onClick={() => {
-                    setSearchOpen(false);
-                    setSearchValue("");
-                }}>
-                  <Icon aria-hidden="true" size={14}/>{label}
-                </Link>)}
-              </nav>}
-            </div>
             <details className="relative">
               <summary aria-label="Notifications" className={styles.iconButton}>
                 <Bell aria-hidden="true" size={17}/>
@@ -200,10 +146,7 @@ export function AppShell({ role, email, fullName, children }) {
               <div className={styles.notificationPopover}>
                 <p className={styles.popoverTitle}>Notifications</p>
                 <p className={styles.popoverDescription}>In-app alerts are not enabled yet. Check your workspace dashboard for current requests and account updates.</p>
-                <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/activity" : role === "STAFF" ? "/staff" : "/requests"} onClick={() => {
-                    setSearchValue("");
-                    setSearchOpen(false);
-                }}>
+                <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/activity" : role === "STAFF" ? "/staff" : "/requests"}>
                   <Activity aria-hidden="true" size={14}/>{role === "ADMIN" ? "Review activity" : role === "STAFF" ? "Open request queue" : "View my requests"}
                 </Link>
               </div>
@@ -220,10 +163,7 @@ export function AppShell({ role, email, fullName, children }) {
               <div className={styles.profilePopover}>
                 <p className={styles.popoverTitle}>{displayName}</p>
                 {showAccountEmail && <p className={styles.popoverDescription}>{email}</p>}
-                <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"} onClick={() => {
-                    setSearchValue("");
-                    setSearchOpen(false);
-                }}>
+                <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"}>
                   <UserRound aria-hidden="true" size={14}/><span>Edit profile</span>
                 </Link>
                 <button aria-busy={signingOut} className={styles.signOutButton} disabled={signingOut} onClick={signOut} type="button">
