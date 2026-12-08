@@ -158,13 +158,6 @@ export function AppShell({ role, email, fullName, children }) {
         })}
         </nav>
         <div className={styles.sidebarFooter}>
-          <div className={styles.accountMini}>
-            <span aria-hidden="true" className={styles.avatar}>{initials}</span>
-            <span className={styles.accountText}>
-              <span className={styles.accountName}>{displayName}</span>
-              <span className={styles.accountEmail}>{email}</span>
-            </span>
-          </div>
           <button aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} className={styles.collapseButton} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} type="button">
             {sidebarCollapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>}
             <span className={styles.collapseText}>{sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}</span>

@@ -26,7 +26,6 @@
 }
 
 .collapsed .navLink,
-.collapsed .accountMini,
 .collapsed .collapseButton {
   justify-content: center;
 }
@@ -176,14 +175,6 @@
   margin-top: auto;
   border-top: 1px solid #eef2f6;
   padding-top: 13px;
-}
-
-.accountMini {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 5px 12px;
 }
 
 .avatar {
@@ -573,7 +564,6 @@
     justify-content: flex-start;
   }
 
-  .collapsed .accountMini,
   .collapsed .collapseButton {
     justify-content: flex-start;
   }
