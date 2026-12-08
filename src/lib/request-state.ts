@@ -28,7 +28,7 @@ export async function claimRequestTransition(
   transaction: Prisma.TransactionClient,
   id: string,
   action: RequestAction,
-  data: Prisma.DocumentRequestUpdateManyMutationInput = {},
+  data: Prisma.DocumentRequestUncheckedUpdateManyInput = {},
 ): Promise<void> {
   const rule = transitionRules[action];
   const result = await transaction.documentRequest.updateMany({
