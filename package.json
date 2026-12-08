@@ -7,9 +7,8 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:staging": "vitest run tests/staging-rls.integration.test.ts",
+    "test:staging": "vitest run tests/staging-rls.integration.test.js",
     "test:e2e": "playwright test",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
@@ -32,6 +31,7 @@
     "dotenv": "^18.0.5",
     "jose": "^6.2.12",
     "lucide-react": "^1.52.0",
+    "motion": "^15.0.2",
     "next": "16.3.8",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
@@ -43,15 +43,10 @@
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/qrcode": "^1.5.6",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
     "prisma": "^6.19.0",
     "tailwindcss": "^4",
-    "typescript": "^5",
     "vitest": "^4.1.11"
   }
 }

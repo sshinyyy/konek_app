@@ -1,6 +1,6 @@
 # Konek Barangay
 
-Resident profiling, online document requests, staff processing, certificate generation, and public QR verification for Barangay Banonong, Dapitan City. The system is built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, PostgreSQL, and an S3-compatible private bucket.
+Resident profiling, online document requests, staff processing, certificate generation, and public QR verification for Barangay Banonong, Dapitan City. The system is built with Next.js App Router, JavaScript, Tailwind CSS, Prisma, PostgreSQL, and an S3-compatible private bucket.
 
 ## Requirements
 
@@ -46,14 +46,16 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 ## Security and privacy controls
 
 - Resident profile name, date of birth, address, phone, civil status, and issued-recipient name are encrypted with AES-256-GCM before persistence. Passwords use bcrypt. Do not rotate `DATA_ENCRYPTION_KEY` without an audited data re-encryption plan and recoverable key backup.
-- Resident registration requires Purok/Sitio, Barangay, and City/Municipality; house/unit, street, province, and postal code are optional. Resident mobile numbers use 11 digits.
+- Resident registration collects local address details (Purok/Sitio and optional street/house details); residents do not select a barangay, city, or province. Resident mobile numbers use 11 digits. New accounts remain inactive until authorized staff review the submitted profile and approve the account.
 - Staff profile names and contact numbers are encrypted with AES-256-GCM; staff can update their own name, job title, and contact number in the staff workspace.
-- Sessions are short-lived signed HTTP-only, `SameSite=Strict` cookies. Roles are assigned server-side; public registration can only create resident accounts. Staff and administrators are provisioned by administrators or the one-time seed.
+- The `ADMIN` role represents the Barangay Secretary, who manages staff accounts and barangay settings and reviews resident profiles. `STAFF` represents authorized barangay office personnel and assisting Barangay Kagawads, who review/approve resident accounts and process document requests. Public registration can only create resident accounts; staff and administrators are provisioned by administrators or the one-time seed.
+- Sessions are short-lived signed HTTP-only, `SameSite=Strict` cookies. Registration does not create a session: residents can sign in only after staff activates their account.
 - Every protected server request rechecks that the account is active and that its stored role still matches the session, so disabling an account or changing its role invalidates the old session on its next server request. The Next.js Proxy performs only an optimistic token check; authorization is enforced again by server pages and API handlers.
 - Mutating routes validate payloads, check same-origin requests, and enforce ownership/role checks. Private S3 objects use short-lived presigned URLs; uploads are size/type constrained and marked complete only after checking the stored object.
 - Resident profile updates and administrator access to individual resident profiles are recorded in the administrative activity log. Resident profile details are only returned by admin-authorized endpoints and are not cached.
 - Supporting uploads are written first to the private `quarantine/` prefix and checked against actual file signatures and size/type metadata. They are streamed to a private ClamAV daemon using `INSTREAM`; only clean files are copied to `requirements/` and marked `CLEAN`. Infected files are rejected and deleted. Scanning fails closed: if the scanner is unavailable or unconfigured, upload completion and access to legacy unscanned files return an error rather than exposing the file. Configure `CLAMAV_HOST`, `CLAMAV_PORT`, and `CLAMAV_TIMEOUT_MS`; do not expose the daemon to the public internet. Configure a private-bucket lifecycle rule to remove abandoned objects in `quarantine/`.
 - Set `PERFORMANCE_LOGS=true` to emit low-cardinality JSON timing events for sign-in and request-list API calls. Events contain only operation names and durations, not account identifiers, credentials, or resident data. Keep logs access-controlled and apply the barangay's approved retention policy.
+- New document requests are limited to Barangay Clearance, Certificate of Residency, and Barangay ID. The legacy database enum retains Certificate of Indigency only for existing records; new requests for it are rejected.
 - Resident and staff dashboards render their first page of requests from authenticated, RLS-protected server queries; subsequent pages continue to use the paginated API. Do not cache these per-user responses across sessions.
 - Login, registration, public QR verification, and upload URL creation use atomic fixed-window rate limits stored in Upstash Redis. Default limits are 10 login attempts/minute, 5 registrations/hour, 30 verifications/minute, and 10 upload URLs/hour. Each limit and window can be overridden with the matching `RATE_LIMIT_<NAME>_MAX` and `RATE_LIMIT_<NAME>_WINDOW_SECONDS` environment variables. Production requests fail closed with a 503 if Redis protection is unavailable or unconfigured.
 - Issued PDFs are rendered server-side, stored in the private storage bucket, and embed a QR link containing a random bearer verification token. Only the token hash is stored in PostgreSQL. The token is not described as encrypted or digitally signed. Invalid, expired, revoked, and successful verification scans are recorded with a salted IP hash and bounded user-agent.
@@ -64,13 +66,15 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 
 | Route | Access | Purpose |
 | --- | --- | --- |
-| `/` | Resident | Profile summary, request submission (including Certificate of Indigency), requirements upload, status tracking, receipt and issued-document downloads |
-| `/staff` | Staff / admin | Resident verification, request review, rejection remarks, PDF/QR issuance, audit logging |
+| `/` | Resident | Profile summary, requests for Barangay Clearance, Certificate of Residency, and Barangay ID, supporting-file upload, status tracking, receipt and issued-document downloads |
+| `/staff` | Staff / admin | Review/approve resident accounts, review requests, add rejection remarks, issue PDF/QR certificates, and record actions |
+| `GET /api/v1/staff/residents` | Staff / admin | List resident accounts awaiting approval |
+| `PATCH /api/v1/staff/residents/:id/activation` | Staff / admin | Approve a pending resident account |
 | `GET/PATCH /api/v1/staff/profile` | Staff / admin | Read or update the signed-in staff member's own profile |
 | `/admin` | Admin | Account and resident profile-change counts, staff account management, barangay setup, activity review |
 | `/admin/profile` | Admin | Update the administrator's encrypted name, job title, and contact number |
 | `/admin/activity` | Admin | Review timestamped actions, actors, affected records, non-sensitive change details, and QR verification results |
-| `/admin/residents` | Admin | Search resident accounts and open their full profiles; profile views are audited |
+| `/admin/residents` | Admin | Search resident accounts, filter by account status or sitio/purok, and open full profiles; profile views are audited |
 | `/profile` | Resident | View/update encrypted resident profile |
 | `/verify` | Public | Validate an issuance QR and show only authorized public document details |
 | `POST /api/v1/auth/register` | Public | Resident registration |
@@ -86,7 +90,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 
 - `npm run db:generate` regenerates the Prisma client after schema changes.
 - `npm run db:migrate` applies committed Prisma migrations to the configured direct database.
-- `npm run lint`, `npm run typecheck`, and `npm run build` validate the application.
+- `npm run lint`, `npm test`, and `npm run build` validate the application.
 - `npm run test:staging` runs the PostgreSQL RLS integration test only when `RUN_STAGING_RLS_TESTS=true`. Use only after confirming `.env` points to a disposable non-production database.
 - `npm run test:e2e` runs Playwright in Chromium. It always exercises the public verification form and only creates/cleans synthetic resident, staff, and request records when `RUN_STAGING_E2E=true`; use only with the confirmed non-production database.
 - Install the browser once with `npx playwright install chromium`. Keep `CLAMAV_HOST` on a private network reachable by the app runtime; this integration speaks the ClamAV daemon `INSTREAM` TCP protocol and fails closed if the daemon cannot be reached.
@@ -95,13 +99,13 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 
 ## Validation and release checklist
 
-Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` locally before release. Apply schema changes only after reviewing the migration and using an authorized non-production database first. Never run smoke tests against production resident data.
+Run `npm run lint`, `npm test`, and `npm run build` locally before release. Apply schema changes only after reviewing the migration and using an authorized non-production database first. Never run smoke tests against production resident data.
 
 ### Safe preview smoke test
 
 Use a dedicated preview deployment with isolated database/storage resources, synthetic resident details, and a test staff account:
 
-1. Register a test resident, sign in, and confirm the resident profile loads and can be updated.
+1. Register a test resident, confirm the account is pending, approve it from the staff workspace, then sign in and confirm the resident profile loads and can be updated.
 2. Submit a request using synthetic information and the approved EICAR test file only in an isolated non-production scanner environment. Confirm it remains private in quarantine until signature, size/type, and malware checks finish.
 3. Confirm a clean upload is marked `CLEAN` and available only to authorized staff. Confirm the EICAR test file is rejected/deleted, and scanner outages fail closed. Confirm invalid, mismatched, and oversized files are blocked.
 4. Sign in as test staff; review the request. Test rejection with remarks, then use a separate request to issue a document.

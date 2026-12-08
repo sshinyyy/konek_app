@@ -1,4 +1,3 @@
-/* eslint @typescript-eslint/no-require-imports: "off" */
 const bcrypt = require("bcryptjs");
 const { PrismaClient, UserRole } = require("@prisma/client");
 

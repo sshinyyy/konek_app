@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({
+    getSession: vi.fn(),
+    withRlsContext: vi.fn(),
+    findResidents: vi.fn(),
+    findResident: vi.fn(),
+    updateResidents: vi.fn(),
+    createAudit: vi.fn(),
+    decrypt: vi.fn((value) => `decrypted:${value}`),
+}));
+vi.mock("@/lib/auth", () => ({
+    getSession: mocks.getSession,
+    isStaff: (session) => session?.role === "STAFF" || session?.role === "ADMIN",
+}));
+vi.mock("@/lib/rls", () => ({ withRlsContext: mocks.withRlsContext }));
+vi.mock("@/lib/crypto", () => ({ decrypt: mocks.decrypt }));
+import { PATCH } from "@/app/api/v1/staff/residents/[id]/activation/route";
+import { GET } from "@/app/api/v1/staff/residents/route";
+const residentId = "00000000-0000-4000-8000-000000000001";
+describe("staff resident account approvals", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.getSession.mockResolvedValue({
+            userId: "staff-id",
+            email: "staff@example.test",
+            role: "STAFF",
+        });
+        mocks.findResidents.mockResolvedValue([{
+                id: residentId,
+                email: "resident@example.test",
+                createdAt: new Date("2026-11-01T10:00:00.000Z"),
+                profile: { fullNameEncrypted: "resident-name", addressEncrypted: "street, Sitio Uno", sitio: "Sitio Uno" },
+            }]);
+        mocks.findResident.mockResolvedValue({ isActive: false });
+        mocks.updateResidents.mockResolvedValue({ count: 1 });
+        mocks.createAudit.mockResolvedValue({});
+        mocks.withRlsContext.mockImplementation(async (_session, operation) => operation({
+            user: {
+                findMany: mocks.findResidents,
+                findFirst: mocks.findResident,
+                updateMany: mocks.updateResidents,
+            },
+            auditLog: { create: mocks.createAudit },
+        }));
+    });
+    it("lists inactive resident accounts with only review information", async () => {
+        const response = await GET();
+        const body = await response.json();
+        expect(response.status).toBe(200);
+        expect(body.residents[0]).toMatchObject({
+            id: residentId,
+            email: "resident@example.test",
+            fullName: "decrypted:resident-name",
+            localAddress: "decrypted:street, Sitio Uno",
+            sitio: "Sitio Uno",
+        });
+        expect(mocks.findResidents).toHaveBeenCalledWith(expect.objectContaining({
+            where: { role: "RESIDENT", isActive: false },
+        }));
+    });
+    it("activates only a pending resident and audits the staff approval", async () => {
+        const response = await PATCH(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
+            method: "PATCH",
+            headers: { Origin: "https://barangay.example.test" },
+        }), { params: Promise.resolve({ id: residentId }) });
+        expect(response.status).toBe(200);
+        expect(mocks.updateResidents).toHaveBeenCalledWith({
+            where: { id: residentId, role: "RESIDENT", isActive: false },
+            data: { isActive: true },
+        });
+        expect(mocks.createAudit).toHaveBeenCalledWith({
+            data: {
+                actorId: "staff-id",
+                action: "RESIDENT_ACCOUNT_APPROVED",
+                entity: "User",
+                entityId: residentId,
+                details: { previousStatus: "PENDING_APPROVAL", newStatus: "ACTIVE" },
+            },
+        });
+    });
+    it("does not activate an already active account", async () => {
+        mocks.findResident.mockResolvedValue({ isActive: true });
+        const response = await PATCH(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
+            method: "PATCH",
+            headers: { Origin: "https://barangay.example.test" },
+        }), { params: Promise.resolve({ id: residentId }) });
+        expect(response.status).toBe(409);
+        expect(mocks.updateResidents).not.toHaveBeenCalled();
+        expect(mocks.createAudit).not.toHaveBeenCalled();
+    });
+});
