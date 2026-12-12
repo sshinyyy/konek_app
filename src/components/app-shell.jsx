@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Activity, BadgeCheck, Bell, ChevronDown, ChevronLeft, ChevronRight, Files, LayoutDashboard, Landmark, LoaderCircle, LogOut, Menu, Settings2, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import styles from "./app-shell.module.css";
-export function AppShell({ role, email, fullName, children }) {
+export function AppShell({ role, fullName, children }) {
     const pathname = usePathname();
     const router = useRouter();
     const [signOutError, setSignOutError] = useState("");
@@ -37,9 +37,9 @@ export function AppShell({ role, email, fullName, children }) {
                 { href: "/admin/activity", label: "Activity", icon: Activity },
                 { href: "/verify", label: "Verify", icon: ShieldCheck },
             ];
-    const displayName = (fullName || email || "Account").trim();
+    const displayName = (fullName || (role === "ADMIN" ? "Administrator" : role === "STAFF" ? "Staff member" : "Resident")).trim();
     const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-    const showAccountEmail = Boolean(email && displayName !== email && pathname !== "/profile");
+    const roleLabel = role === "ADMIN" ? "Administrator" : role === "STAFF" ? "Barangay staff" : "Resident";
     useEffect(() => {
         if (!mobileMenuOpen)
             return;
@@ -152,17 +152,17 @@ export function AppShell({ role, email, fullName, children }) {
               </div>
             </details>
             <details className={`relative ${styles.profileDetails}`}>
-              <summary aria-label={`Account options for ${displayName}`} className={styles.profileSummary}>
+              <summary aria-label={`Account options for ${displayName}, ${roleLabel}`} className={styles.profileSummary}>
                 <span aria-hidden="true" className={styles.avatar}>{initials}</span>
                 <span className={styles.accountText}>
                   <span className={styles.accountName}>{displayName}</span>
-                  {showAccountEmail && <span className={styles.accountEmail}>{email}</span>}
+                  <span className={styles.accountRole}>{roleLabel}</span>
                 </span>
                 <ChevronDown aria-hidden="true" className={styles.profileChevron} size={14}/>
               </summary>
               <div className={styles.profilePopover}>
                 <p className={styles.popoverTitle}>{displayName}</p>
-                {showAccountEmail && <p className={styles.popoverDescription}>{email}</p>}
+                <p className={styles.popoverDescription}>{roleLabel}</p>
                 <Link className={styles.popoverLink} href={role === "ADMIN" ? "/admin/profile" : role === "STAFF" ? "/staff/profile" : "/profile"}>
                   <UserRound aria-hidden="true" size={14}/><span>Edit profile</span>
                 </Link>

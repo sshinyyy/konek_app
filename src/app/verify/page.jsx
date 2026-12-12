@@ -19,9 +19,9 @@ export default async function VerifyPage({ searchParams, }) {
         ? tx.residentProfile.findUnique({ where: { userId: session.userId }, select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true, suffixEncrypted: true } })
         : tx.staffProfile.findUnique({ where: { userId: session.userId }, select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true } }));
     const fullName = session.role === UserRole.RESIDENT
-        ? profile ? getResidentFullName(profile) : session.email
-        : getStaffProfileName(profile) || session.email;
-    return (<AppShell role={session.role} email={session.email} fullName={fullName}>
+        ? profile ? getResidentFullName(profile) : "Resident"
+        : getStaffProfileName(profile) || (session.role === UserRole.ADMIN ? "Administrator" : "Staff member");
+    return (<AppShell role={session.role} fullName={fullName}>
       <VerificationPortal initialToken={params.token ?? ""} embedded/>
     </AppShell>);
 }

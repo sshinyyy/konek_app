@@ -28,5 +28,5 @@ export default async function HomePage() {
         day: "numeric",
         year: "numeric",
     }).toUpperCase();
-    return <AppShell role={session.role} email={session.email} fullName={name}><ResidentDashboard key="overview" fullName={name} today={today} initialPage={initialPage}/></AppShell>;
+    return <AppShell role={session.role} fullName={name}><ResidentDashboard key="overview" fullName={name} today={today} initialPage={initialPage}/></AppShell>;
 }

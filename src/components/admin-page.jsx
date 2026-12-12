@@ -26,8 +26,8 @@ export async function AdminPage({ section, }) {
             phone: decrypt(profile.phoneEncrypted),
         }
         : { firstName: "", middleName: "", lastName: "", jobTitle: "Administrator", phone: "" };
-    const fullName = getStaffProfileName(profile) || session.email;
-    return (<AppShell role={session.role} email={session.email} fullName={fullName}>
+    const fullName = getStaffProfileName(profile) || "Administrator";
+    return (<AppShell role={session.role} fullName={fullName}>
       {section === "profile"
             ? <StaffDashboard initialProfile={initialProfile} section="profile" isAdministrator/>
             : <AdminConsole key={section} section={section}/>}

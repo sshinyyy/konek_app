@@ -26,7 +26,7 @@ export default async function RequestsPage() {
         day: "numeric",
         year: "numeric",
     }).toUpperCase();
-    return (<AppShell role={session.role} email={session.email} fullName={fullName}>
+    return (<AppShell role={session.role} fullName={fullName}>
       <ResidentDashboard key="requests" fullName={fullName} today={today} section="requests" initialPage={initialPage}/>
     </AppShell>);
 }

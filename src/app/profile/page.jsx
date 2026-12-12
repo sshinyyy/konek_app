@@ -12,6 +12,6 @@ export default async function ProfilePage() {
     if (session.role !== UserRole.RESIDENT)
         redirect(session.role === UserRole.ADMIN ? "/admin" : "/staff");
     const profile = await withRlsContext(session, (tx) => tx.residentProfile.findUnique({ where: { userId: session.userId }, select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true, suffixEncrypted: true } }));
-    const fullName = profile ? getResidentFullName(profile) : session.email;
-    return <AppShell role={session.role} email={session.email} fullName={fullName}><ProfileForm email={session.email}/></AppShell>;
+    const fullName = profile ? getResidentFullName(profile) : "Resident";
+    return <AppShell role={session.role} fullName={fullName}><ProfileForm email={session.email}/></AppShell>;
 }

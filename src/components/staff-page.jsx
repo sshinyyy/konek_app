@@ -14,12 +14,10 @@ export async function StaffPage({ section, }) {
     if (session.role !== UserRole.STAFF && session.role !== UserRole.ADMIN)
         redirect("/");
     const [profile, initialPage] = await Promise.all([
-        section === "profile"
-            ? withRlsContext(session, (tx) => tx.staffProfile.findUnique({
-                where: { userId: session.userId },
-                select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true, jobTitle: true, phoneEncrypted: true },
-            }))
-            : Promise.resolve(null),
+        withRlsContext(session, (tx) => tx.staffProfile.findUnique({
+            where: { userId: session.userId },
+            select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true, jobTitle: true, phoneEncrypted: true },
+        })),
         section === "dashboard" ? getRequestPage(session, 0) : Promise.resolve(undefined),
     ]);
     const staffProfile = profile
@@ -31,9 +29,9 @@ export async function StaffPage({ section, }) {
             phone: decrypt(profile.phoneEncrypted),
         }
         : { firstName: "", middleName: "", lastName: "", jobTitle: "", phone: "" };
-    const name = getStaffProfileName(profile) || session.email;
+    const name = getStaffProfileName(profile) || (session.role === UserRole.ADMIN ? "Administrator" : "Staff member");
     const isAdministrator = session.role === UserRole.ADMIN;
-    return (<AppShell role={session.role} email={session.email} fullName={name}>
+    return (<AppShell role={session.role} fullName={name}>
       <StaffDashboard key={section} initialProfile={staffProfile} section={section} initialPage={initialPage} isAdministrator={isAdministrator}/>
     </AppShell>);
 }

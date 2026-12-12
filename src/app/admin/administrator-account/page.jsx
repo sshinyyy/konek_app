@@ -6,6 +6,7 @@ import { AdministratorAccountManager } from "@/components/administrator-account-
 import { AdministratorAccountEntrance } from "@/components/administrator-account-entrance";
 import { AppShell } from "@/components/app-shell";
 import { getSession } from "@/lib/auth";
+import { getAdministratorDisplayName } from "@/lib/admin-display-name";
 const accessResponsibilities = [
     "Manage barangay settings and certificate details, including the Punong Barangay signatory",
     "Create and manage staff accounts",
@@ -17,7 +18,8 @@ export default async function AdministratorAccountPage() {
         redirect("/login");
     if (session.role !== UserRole.ADMIN)
         redirect("/");
-    return (<AppShell role={session.role} email={session.email} fullName={session.email}>
+    const fullName = await getAdministratorDisplayName(session);
+    return (<AppShell role={session.role} fullName={fullName}>
       <AdministratorAccountEntrance className="mx-auto max-w-[860px]">
         <Link className="inline-flex min-h-10 items-center gap-2 text-[12px] font-semibold text-[#557760] hover:text-[#174f38]" href="/admin/staff">
           <ArrowLeft size={15}/> Staff accounts

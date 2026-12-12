@@ -197,7 +197,7 @@
 }
 
 .accountName,
-.accountEmail {
+.accountRole {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -210,10 +210,11 @@
   font-weight: 680;
 }
 
-.accountEmail {
+.accountRole {
   margin-top: 2px;
   color: #64748b;
   font-size: 9px;
+  font-weight: 550;
 }
 
 .collapseButton,
@@ -535,11 +536,12 @@
   }
 
   .profileSummary {
-    gap: 0;
+    gap: 7px;
   }
 
   .profileSummary .accountText {
-    display: none;
+    display: block;
+    max-width: 112px;
   }
 
   .profileSummary .avatar {
