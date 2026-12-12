@@ -2,6 +2,7 @@ import { UserRole } from "@prisma/client";
 import { ApiError, errorResponse } from "@/lib/api";
 import { getSession, isStaff } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
+import { getResidentAddress } from "@/lib/resident-address";
 import { withRlsContext } from "@/lib/rls";
 export async function GET() {
     try {
@@ -21,7 +22,7 @@ export async function GET() {
                         id: true,
                         email: true,
                         createdAt: true,
-                        profile: { select: { fullNameEncrypted: true, addressEncrypted: true, sitio: true } },
+                        profile: { select: { fullNameEncrypted: true, streetAddressEncrypted: true, purokSitioEncrypted: true } },
                     },
                 }),
                 tx.user.count({ where }),
@@ -32,8 +33,8 @@ export async function GET() {
                     id: account.id,
                     email: account.email,
                     fullName: account.profile ? decrypt(account.profile.fullNameEncrypted) : "",
-                    localAddress: account.profile ? decrypt(account.profile.addressEncrypted) : "",
-                    sitio: account.profile?.sitio ?? "",
+                    localAddress: account.profile ? getResidentAddress(account.profile) : "",
+                    sitio: account.profile?.purokSitioEncrypted ? decrypt(account.profile.purokSitioEncrypted) : "",
                     createdAt: account.createdAt,
                 })),
             };

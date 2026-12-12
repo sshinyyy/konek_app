@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiError, errorResponse } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
+import { getResidentAddress, getResidentStreet } from "@/lib/resident-address";
 import { withRlsContext } from "@/lib/rls";
 export async function GET(_request, context) {
     try {
@@ -54,13 +55,11 @@ export async function GET(_request, context) {
                         : nameParts.length > 1 ? nameParts[nameParts.length - 1] : "",
                     suffix: profile.suffixEncrypted ? decrypt(profile.suffixEncrypted) : "",
                     dateOfBirth: decrypt(profile.dateOfBirthEncrypted),
-                    address: decrypt(profile.addressEncrypted),
-                    street: profile.streetEncrypted ? decrypt(profile.streetEncrypted) : "",
+                    address: getResidentAddress(profile),
+                    street: getResidentStreet(profile),
                     purokSitio: profile.purokSitioEncrypted ? decrypt(profile.purokSitioEncrypted) : "",
                     barangay: profile.barangayEncrypted ? decrypt(profile.barangayEncrypted) : "",
                     cityMunicipality: profile.cityMunicipalityEncrypted ? decrypt(profile.cityMunicipalityEncrypted) : "",
-                    province: profile.provinceEncrypted ? decrypt(profile.provinceEncrypted) : "",
-                    postalCode: profile.postalCodeEncrypted ? decrypt(profile.postalCodeEncrypted) : "",
                     phone: decrypt(profile.phoneEncrypted),
                     civilStatus: decrypt(profile.civilStatusEncrypted),
                     gender: profile.genderEncrypted ? decrypt(profile.genderEncrypted) : "",

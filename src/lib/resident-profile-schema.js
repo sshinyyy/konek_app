@@ -8,8 +8,6 @@ export const residentIdentityAddressSchema = z.object({
     purokSitio: z.string().trim().min(2).max(100),
     barangay: z.string().trim().max(100).default(""),
     cityMunicipality: z.string().trim().max(100).default(""),
-    province: z.string().trim().max(100).default(""),
-    postalCode: z.string().trim().regex(/^(?:\d{4})?$/).default(""),
 });
 export const residentProfileSchema = residentIdentityAddressSchema.extend({
     dateOfBirth: z.iso.date(),

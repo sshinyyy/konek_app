@@ -28,7 +28,8 @@ describe("resident profile audit events", () => {
         mocks.findCurrentProfile.mockResolvedValue({
             fullNameEncrypted: "encrypted:Old Resident",
             dateOfBirthEncrypted: "encrypted:1980-01-01",
-            addressEncrypted: "encrypted:Old address",
+            streetAddressEncrypted: "encrypted:Old address",
+            purokSitioEncrypted: "encrypted:",
             phoneEncrypted: "encrypted:09000000000",
             civilStatusEncrypted: "encrypted:Married",
             genderEncrypted: "encrypted:Male",
@@ -40,14 +41,10 @@ describe("resident profile audit events", () => {
             lastNameEncrypted: "encrypted:Resident",
             suffixEncrypted: "encrypted:",
             dateOfBirthEncrypted: "encrypted:1990-04-12",
-            addressEncrypted: "encrypted:Purok 1",
             streetAddressEncrypted: "encrypted:",
-            streetEncrypted: "encrypted:",
             purokSitioEncrypted: "encrypted:Purok 1",
             barangayEncrypted: "encrypted:",
             cityMunicipalityEncrypted: "encrypted:",
-            provinceEncrypted: "encrypted:",
-            postalCodeEncrypted: "encrypted:",
             phoneEncrypted: "encrypted:09123456789",
             civilStatusEncrypted: "encrypted:Single",
             genderEncrypted: "encrypted:Female",
@@ -74,6 +71,30 @@ describe("resident profile audit events", () => {
         });
         expect(body).not.toHaveProperty("houseNumber");
     });
+    it("does not repeat purok when a migrated legacy address already contains it", async () => {
+        mocks.findProfile.mockResolvedValue({
+            fullNameEncrypted: "encrypted:Jordan Resident",
+            firstNameEncrypted: "encrypted:Jordan",
+            middleNameEncrypted: "encrypted:",
+            lastNameEncrypted: "encrypted:Resident",
+            suffixEncrypted: "encrypted:",
+            dateOfBirthEncrypted: "encrypted:1990-04-12",
+            streetAddressEncrypted: "encrypted:Barangay Road, Purok 1",
+            purokSitioEncrypted: "encrypted:Purok 1",
+            phoneEncrypted: "encrypted:09123456789",
+            civilStatusEncrypted: "encrypted:Single",
+            genderEncrypted: "encrypted:Female",
+        });
+
+        const response = await GET();
+        const body = await response.json();
+
+        expect(body).toMatchObject({
+            address: "Barangay Road, Purok 1",
+            street: "Barangay Road",
+            purokSitio: "Purok 1",
+        });
+    });
     it("records an audit event after each successful resident profile save", async () => {
         const request = new Request("https://barangay.example.test/api/v1/profile", {
             method: "PATCH",
@@ -90,8 +111,6 @@ describe("resident profile audit events", () => {
                 purokSitio: "Purok 1",
                 barangay: "Banonong",
                 cityMunicipality: "Dapitan City",
-                province: "Zamboanga del Norte",
-                postalCode: "7101",
                 phone: "09123456789",
                 civilStatus: "Single",
                 gender: "Female",
@@ -110,8 +129,10 @@ describe("resident profile audit events", () => {
                 },
             },
         });
-        expect(mocks.updateProfile.mock.calls[0][0].data.addressEncrypted).toBe("encrypted:Purok 1");
         expect(mocks.updateProfile.mock.calls[0][0].data.streetAddressEncrypted).toBe("encrypted:");
+        expect(mocks.updateProfile.mock.calls[0][0].data.purokSitioEncrypted).toBe("encrypted:Purok 1");
+        expect(mocks.updateProfile.mock.calls[0][0].data).not.toHaveProperty("addressEncrypted");
+        expect(mocks.updateProfile.mock.calls[0][0].data).not.toHaveProperty("sitio");
         expect(mocks.updateProfile.mock.calls[0][0].data).not.toHaveProperty("houseNumberEncrypted");
     });
 });

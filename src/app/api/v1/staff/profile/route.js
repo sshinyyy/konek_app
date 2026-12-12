@@ -1,14 +1,9 @@
 import { UserRole } from "@prisma/client";
-import { z } from "zod";
 import { ApiError, assertSameOrigin, errorResponse, readJson } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { staffProfileSchema } from "@/lib/staff-profile-schema";
 import { withRlsContext } from "@/lib/rls";
-const schema = z.object({
-    fullName: z.string().trim().min(2).max(150),
-    jobTitle: z.string().trim().min(2).max(150),
-    phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/),
-});
 export async function GET() {
     try {
         const session = await getSession();
@@ -17,7 +12,9 @@ export async function GET() {
         }
         const profile = await withRlsContext(session, (tx) => tx.staffProfile.findUnique({ where: { userId: session.userId } }));
         return Response.json({
-            fullName: profile ? decrypt(profile.fullNameEncrypted) : "",
+            firstName: profile?.firstNameEncrypted ? decrypt(profile.firstNameEncrypted) : "",
+            middleName: profile?.middleNameEncrypted ? decrypt(profile.middleNameEncrypted) : "",
+            lastName: profile?.lastNameEncrypted ? decrypt(profile.lastNameEncrypted) : "",
             jobTitle: profile?.jobTitle ?? "",
             phone: profile ? decrypt(profile.phoneEncrypted) : "",
         });
@@ -33,14 +30,16 @@ export async function PATCH(request) {
         if (!session || (session.role !== UserRole.STAFF && session.role !== UserRole.ADMIN)) {
             throw new ApiError(403, "Staff access required.");
         }
-        const parsed = schema.safeParse(await readJson(request));
+        const parsed = staffProfileSchema.safeParse(await readJson(request));
         if (!parsed.success)
-            throw new ApiError(400, "Check the name, job title, and contact number.");
+            throw new ApiError(400, "Check the first, middle, and last name, job title, and contact number.");
         const profile = parsed.data;
         await withRlsContext(session, async (tx) => {
             const current = await tx.staffProfile.findUnique({ where: { userId: session.userId } });
             const changedFields = [
-                ...(!current || decrypt(current.fullNameEncrypted) !== profile.fullName ? ["fullName"] : []),
+                ...(!current || decrypt(current.firstNameEncrypted) !== profile.firstName ? ["firstName"] : []),
+                ...(!current || (current.middleNameEncrypted ? decrypt(current.middleNameEncrypted) : "") !== profile.middleName ? ["middleName"] : []),
+                ...(!current || (current.lastNameEncrypted ? decrypt(current.lastNameEncrypted) : "") !== profile.lastName ? ["lastName"] : []),
                 ...(!current || current.jobTitle !== profile.jobTitle ? ["jobTitle"] : []),
                 ...(!current || decrypt(current.phoneEncrypted) !== profile.phone ? ["phone"] : []),
             ];
@@ -48,12 +47,16 @@ export async function PATCH(request) {
                 where: { userId: session.userId },
                 create: {
                     userId: session.userId,
-                    fullNameEncrypted: encrypt(profile.fullName),
+                    firstNameEncrypted: encrypt(profile.firstName),
+                    middleNameEncrypted: encrypt(profile.middleName),
+                    lastNameEncrypted: encrypt(profile.lastName),
                     jobTitle: profile.jobTitle,
                     phoneEncrypted: encrypt(profile.phone),
                 },
                 update: {
-                    fullNameEncrypted: encrypt(profile.fullName),
+                    firstNameEncrypted: encrypt(profile.firstName),
+                    middleNameEncrypted: encrypt(profile.middleName),
+                    lastNameEncrypted: encrypt(profile.lastName),
                     jobTitle: profile.jobTitle,
                     phoneEncrypted: encrypt(profile.phone),
                 },

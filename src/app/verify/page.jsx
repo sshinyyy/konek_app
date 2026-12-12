@@ -2,6 +2,7 @@ import { VerificationPortal } from "@/components/verification-portal";
 import { AppShell } from "@/components/app-shell";
 import { getSession } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
+import { getStaffProfileName } from "@/lib/staff-profile-schema";
 import { withRlsContext } from "@/lib/rls";
 import { UserRole } from "@prisma/client";
 export const metadata = {
@@ -14,12 +15,12 @@ export default async function VerifyPage({ searchParams, }) {
     const session = await getSession();
     if (!session)
         return <VerificationPortal initialToken={params.token ?? ""}/>;
-    const model = session.role === UserRole.RESIDENT ? "residentProfile" : "staffProfile";
-    const profile = await withRlsContext(session, (tx) => tx[model].findUnique({
-        where: { userId: session.userId },
-        select: { fullNameEncrypted: true },
-    }));
-    const fullName = profile ? decrypt(profile.fullNameEncrypted) : session.email;
+    const profile = await withRlsContext(session, (tx) => session.role === UserRole.RESIDENT
+        ? tx.residentProfile.findUnique({ where: { userId: session.userId }, select: { fullNameEncrypted: true } })
+        : tx.staffProfile.findUnique({ where: { userId: session.userId }, select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true } }));
+    const fullName = session.role === UserRole.RESIDENT
+        ? profile ? decrypt(profile.fullNameEncrypted) : session.email
+        : getStaffProfileName(profile) || session.email;
     return (<AppShell role={session.role} email={session.email} fullName={fullName}>
       <VerificationPortal initialToken={params.token ?? ""} embedded/>
     </AppShell>);

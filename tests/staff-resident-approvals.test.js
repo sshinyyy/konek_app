@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
     findResident: vi.fn(),
     updateResidents: vi.fn(),
     createAudit: vi.fn(),
-    decrypt: vi.fn((value) => `decrypted:${value}`),
+    decrypt: vi.fn((value) => value.startsWith("encrypted:") ? value.slice("encrypted:".length) : `decrypted:${value}`),
 }));
 vi.mock("@/lib/auth", () => ({
     getSession: mocks.getSession,
@@ -30,7 +30,11 @@ describe("staff resident account approvals", () => {
                 id: residentId,
                 email: "resident@example.test",
                 createdAt: new Date("2026-11-01T10:00:00.000Z"),
-                profile: { fullNameEncrypted: "resident-name", addressEncrypted: "street, Sitio Uno", sitio: "Sitio Uno" },
+                profile: {
+                    fullNameEncrypted: "resident-name",
+                    streetAddressEncrypted: "encrypted:street",
+                    purokSitioEncrypted: "encrypted:Sitio Uno",
+                },
             }]);
             mocks.countPendingResidents.mockResolvedValue(1);
         mocks.findResident.mockResolvedValue({ isActive: false, isRejected: false });
@@ -55,7 +59,7 @@ describe("staff resident account approvals", () => {
             id: residentId,
             email: "resident@example.test",
             fullName: "decrypted:resident-name",
-            localAddress: "decrypted:street, Sitio Uno",
+            localAddress: "street, Sitio Uno",
             sitio: "Sitio Uno",
         });
         expect(mocks.findResidents).toHaveBeenCalledWith(expect.objectContaining({

@@ -4,6 +4,7 @@ import { ApiError, assertSameOrigin, errorResponse, readJson } from "@/lib/api";
 import { getSession, isStaff } from "@/lib/auth";
 import { decrypt, sha256 } from "@/lib/crypto";
 import { renderCertificate } from "@/lib/document";
+import { getResidentAddress } from "@/lib/resident-address";
 import { claimRequestTransition } from "@/lib/request-state";
 import { withRlsContext } from "@/lib/rls";
 import { deleteObject, uploadPdf } from "@/lib/storage";
@@ -93,7 +94,7 @@ export async function PATCH(request, context) {
         }
         const verifyUrl = new URL(`/verify?token=${encodeURIComponent(token)}`, publicUrl).toString();
         const recipientName = decrypt(requestDetails.resident.profile.fullNameEncrypted);
-        const address = decrypt(requestDetails.resident.profile.addressEncrypted);
+        const address = getResidentAddress(requestDetails.resident.profile);
         const { bytes, recipientNameEncrypted } = await renderCertificate({
             type: requestDetails.type,
             referenceNo: requestDetails.referenceNo,

@@ -10,8 +10,6 @@ const validProfile = {
     purokSitio: "Purok 1",
     barangay: "Banonong",
     cityMunicipality: "Dapitan City",
-    province: "Zamboanga del Norte",
-    postalCode: "7101",
     phone: "09123456789",
     civilStatus: "Single",
 };
@@ -27,12 +25,21 @@ describe("resident profile schema", () => {
         expect(residentProfileSchema.safeParse({
             ...validProfile,
             street: "",
-            province: "",
-            postalCode: "",
             gender: "Male",
         }).success).toBe(true);
         expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", purokSitio: "" }).success).toBe(false);
-        expect(residentProfileSchema.safeParse({ ...validProfile, gender: "Male", postalCode: "710" }).success).toBe(false);
+    });
+    it("does not include removed province or postal code fields in profile data", () => {
+        const result = residentProfileSchema.safeParse({
+            ...validProfile,
+            province: "Zamboanga del Norte",
+            postalCode: "7101",
+            gender: "Male",
+        });
+
+        expect(result.success).toBe(true);
+        expect(result.data).not.toHaveProperty("province");
+        expect(result.data).not.toHaveProperty("postalCode");
     });
     it("ignores legacy house-number input and defaults an omitted street to blank", () => {
         const result = residentProfileSchema.safeParse({
@@ -45,7 +52,7 @@ describe("resident profile schema", () => {
         expect(result).toMatchObject({ success: true, data: { street: "" } });
         expect(result.data).not.toHaveProperty("houseNumber");
     });
-    it("does not require selecting the barangay, city, or province for local addresses", () => {
+    it("does not require selecting the barangay or city for local addresses", () => {
         expect(residentProfileSchema.safeParse({
             firstName: validProfile.firstName,
             middleName: validProfile.middleName,
@@ -70,8 +77,6 @@ describe("resident profile schema", () => {
         expect(formatResidentAddress({
             ...validProfile,
             street: "",
-            province: "",
-            postalCode: "",
         })).toBe("Purok 1");
     });
     it("includes an optional suffix in the formatted resident name", () => {

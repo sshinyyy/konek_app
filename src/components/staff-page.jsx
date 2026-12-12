@@ -5,6 +5,7 @@ import { StaffDashboard } from "@/components/staff-dashboard";
 import { getSession } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
 import { getRequestPage } from "@/lib/request-query";
+import { getStaffProfileName } from "@/lib/staff-profile-schema";
 import { withRlsContext } from "@/lib/rls";
 export async function StaffPage({ section, }) {
     const session = await getSession();
@@ -16,19 +17,21 @@ export async function StaffPage({ section, }) {
         section === "profile"
             ? withRlsContext(session, (tx) => tx.staffProfile.findUnique({
                 where: { userId: session.userId },
-                select: { fullNameEncrypted: true, jobTitle: true, phoneEncrypted: true },
+                select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true, jobTitle: true, phoneEncrypted: true },
             }))
             : Promise.resolve(null),
         section === "dashboard" ? getRequestPage(session, 0) : Promise.resolve(undefined),
     ]);
     const staffProfile = profile
         ? {
-            fullName: decrypt(profile.fullNameEncrypted),
+            firstName: profile.firstNameEncrypted ? decrypt(profile.firstNameEncrypted) : "",
+            middleName: profile.middleNameEncrypted ? decrypt(profile.middleNameEncrypted) : "",
+            lastName: profile.lastNameEncrypted ? decrypt(profile.lastNameEncrypted) : "",
             jobTitle: profile.jobTitle,
             phone: decrypt(profile.phoneEncrypted),
         }
-        : { fullName: "", jobTitle: "", phone: "" };
-    const name = staffProfile.fullName || session.email;
+        : { firstName: "", middleName: "", lastName: "", jobTitle: "", phone: "" };
+    const name = getStaffProfileName(profile) || session.email;
     const isAdministrator = session.role === UserRole.ADMIN;
     return (<AppShell role={session.role} email={session.email} fullName={name}>
       <StaffDashboard key={section} initialProfile={staffProfile} section={section} initialPage={initialPage} isAdministrator={isAdministrator}/>

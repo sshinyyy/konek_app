@@ -31,9 +31,7 @@ CREATE TABLE "ResidentProfile" (
     "userId" UUID NOT NULL,
     "fullNameEncrypted" TEXT NOT NULL,
     "dateOfBirthEncrypted" TEXT NOT NULL,
-    "addressEncrypted" TEXT NOT NULL,
     "streetAddressEncrypted" TEXT,
-    "sitio" VARCHAR(100),
     "phoneEncrypted" TEXT NOT NULL,
     "civilStatusEncrypted" TEXT NOT NULL,
     "genderEncrypted" TEXT,
@@ -41,13 +39,9 @@ CREATE TABLE "ResidentProfile" (
     "middleNameEncrypted" TEXT,
     "lastNameEncrypted" TEXT,
     "suffixEncrypted" TEXT,
-    "houseNumberEncrypted" TEXT,
-    "streetEncrypted" TEXT,
     "purokSitioEncrypted" TEXT,
     "barangayEncrypted" TEXT,
     "cityMunicipalityEncrypted" TEXT,
-    "provinceEncrypted" TEXT,
-    "postalCodeEncrypted" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -58,7 +52,9 @@ CREATE TABLE "ResidentProfile" (
 CREATE TABLE "StaffProfile" (
     "id" UUID NOT NULL,
     "userId" UUID NOT NULL,
-    "fullNameEncrypted" TEXT NOT NULL,
+    "firstNameEncrypted" TEXT NOT NULL,
+    "middleNameEncrypted" TEXT,
+    "lastNameEncrypted" TEXT,
     "jobTitle" VARCHAR(150) NOT NULL,
     "phoneEncrypted" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -164,9 +160,6 @@ CREATE INDEX "User_role_isActive_idx" ON "User"("role", "isActive");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ResidentProfile_userId_key" ON "ResidentProfile"("userId");
-
--- CreateIndex
-CREATE INDEX "ResidentProfile_sitio_idx" ON "ResidentProfile"("sitio");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "StaffProfile_userId_key" ON "StaffProfile"("userId");

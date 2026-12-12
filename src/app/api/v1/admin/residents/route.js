@@ -23,26 +23,49 @@ export async function GET(request) {
         if (cursor && !cursor.success)
             throw new ApiError(400, "The resident page cursor is invalid.");
         const result = await withRlsContext(session, async (tx) => {
-            const residents = await tx.user.findMany({
-                where: {
-                    role: UserRole.RESIDENT,
-                    ...(status === "pending" ? { isActive: false, isRejected: false } : {}),
-                    ...(status === "active" ? { isActive: true } : {}),
-                    ...(status === "rejected" ? { isRejected: true } : {}),
-                    ...(sitio ? { profile: { is: { sitio: { contains: sitio, mode: "insensitive" } } } } : {}),
-                },
-                take: pageSize + 1,
-                ...(cursor?.success ? { cursor: { id: cursor.data }, skip: 1 } : {}),
-                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-                select: {
-                    id: true,
-                    email: true,
-                    isActive: true,
-                    isRejected: true,
-                    createdAt: true,
-                    profile: { select: { fullNameEncrypted: true, sitio: true } },
-                },
-            });
+            const where = {
+                role: UserRole.RESIDENT,
+                ...(status === "pending" ? { isActive: false, isRejected: false } : {}),
+                ...(status === "active" ? { isActive: true } : {}),
+                ...(status === "rejected" ? { isRejected: true } : {}),
+            };
+            const batchSize = sitio ? 100 : pageSize + 1;
+            const residents = [];
+            let scanCursor = cursor?.success ? cursor.data : undefined;
+            let scanComplete = false;
+            while (residents.length <= pageSize && !scanComplete) {
+                const batch = await tx.user.findMany({
+                    where,
+                    take: batchSize,
+                    ...(scanCursor ? { cursor: { id: scanCursor }, skip: 1 } : {}),
+                    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                    select: {
+                        id: true,
+                        email: true,
+                        isActive: true,
+                        isRejected: true,
+                        createdAt: true,
+                        profile: { select: { fullNameEncrypted: true, purokSitioEncrypted: true } },
+                    },
+                });
+                if (!batch.length) {
+                    scanComplete = true;
+                    break;
+                }
+                for (const resident of batch) {
+                    const residentSitio = resident.profile?.purokSitioEncrypted
+                        ? decrypt(resident.profile.purokSitioEncrypted)
+                        : "";
+                    if (!sitio || residentSitio.toLocaleLowerCase().includes(sitio.toLocaleLowerCase())) {
+                        residents.push({ ...resident, residentSitio });
+                    }
+                }
+                scanCursor = batch[batch.length - 1].id;
+                scanComplete = batch.length < batchSize;
+                if (!sitio) {
+                    break;
+                }
+            }
             const hasMore = residents.length > pageSize;
             const page = residents.slice(0, pageSize);
             return {
@@ -53,7 +76,7 @@ export async function GET(request) {
                     isRejected: resident.isRejected,
                     createdAt: resident.createdAt,
                     fullName: resident.profile ? decrypt(resident.profile.fullNameEncrypted) : "",
-                    sitio: resident.profile?.sitio ?? "",
+                    sitio: resident.residentSitio,
                 })),
                 nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null,
             };

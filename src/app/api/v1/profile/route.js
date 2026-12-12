@@ -2,6 +2,7 @@ import { ApiError, assertSameOrigin, errorResponse, readJson } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { UserRole } from "@prisma/client";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { getResidentAddress, getResidentStreet } from "@/lib/resident-address";
 import { withRlsContext } from "@/lib/rls";
 import { formatResidentAddress, formatResidentName, residentProfileSchema } from "@/lib/resident-profile-schema";
 export async function GET() {
@@ -17,15 +18,7 @@ export async function GET() {
         const fullName = decrypt(profile.fullNameEncrypted);
         const nameParts = fullName.trim().split(/\s+/);
         const hasStructuredName = Boolean(profile.firstNameEncrypted && profile.lastNameEncrypted);
-        const hasStructuredAddress = Boolean(
-            profile.streetAddressEncrypted ||
-            profile.streetEncrypted ||
-            profile.purokSitioEncrypted ||
-            profile.barangayEncrypted ||
-            profile.cityMunicipalityEncrypted ||
-            profile.provinceEncrypted ||
-            profile.postalCodeEncrypted
-        );
+        const hasStructuredAddress = Boolean(profile.streetAddressEncrypted || profile.purokSitioEncrypted || profile.barangayEncrypted || profile.cityMunicipalityEncrypted);
         return Response.json({
             firstName: hasStructuredName ? decrypt(profile.firstNameEncrypted ?? "") : nameParts[0] ?? "",
             middleName: hasStructuredName ? decrypt(profile.middleNameEncrypted ?? "") : nameParts.slice(1, -1).join(" "),
@@ -34,17 +27,15 @@ export async function GET() {
                 : nameParts.length > 1 ? nameParts[nameParts.length - 1] : "",
             suffix: profile.suffixEncrypted ? decrypt(profile.suffixEncrypted) : "",
             dateOfBirth: decrypt(profile.dateOfBirthEncrypted),
-            address: decrypt(profile.addressEncrypted),
-            street: hasStructuredAddress ? decrypt(profile.streetEncrypted ?? "") : "",
-            purokSitio: hasStructuredAddress ? decrypt(profile.purokSitioEncrypted ?? "") : "",
-            barangay: hasStructuredAddress ? decrypt(profile.barangayEncrypted ?? "") : "",
-            cityMunicipality: hasStructuredAddress ? decrypt(profile.cityMunicipalityEncrypted ?? "") : "",
-            province: hasStructuredAddress ? decrypt(profile.provinceEncrypted ?? "") : "",
-            postalCode: hasStructuredAddress ? decrypt(profile.postalCodeEncrypted ?? "") : "",
+            address: getResidentAddress(profile),
+            street: getResidentStreet(profile),
+            purokSitio: profile.purokSitioEncrypted ? decrypt(profile.purokSitioEncrypted) : "",
+            barangay: profile.barangayEncrypted ? decrypt(profile.barangayEncrypted) : "",
+            cityMunicipality: profile.cityMunicipalityEncrypted ? decrypt(profile.cityMunicipalityEncrypted) : "",
             phone: decrypt(profile.phoneEncrypted),
             civilStatus: decrypt(profile.civilStatusEncrypted),
             gender: profile.genderEncrypted ? decrypt(profile.genderEncrypted) : "",
-            legacyAddress: hasStructuredAddress ? "" : decrypt(profile.addressEncrypted),
+            legacyAddress: hasStructuredAddress ? "" : getResidentAddress(profile),
         });
     }
     catch (error) {
@@ -71,7 +62,8 @@ export async function PATCH(request) {
                 select: {
                     fullNameEncrypted: true,
                     dateOfBirthEncrypted: true,
-                    addressEncrypted: true,
+                    streetAddressEncrypted: true,
+                    purokSitioEncrypted: true,
                     phoneEncrypted: true,
                     civilStatusEncrypted: true,
                     genderEncrypted: true,
@@ -80,7 +72,7 @@ export async function PATCH(request) {
             const changedFields = [
                 ...(decrypt(current.fullNameEncrypted) !== fullName ? ["fullName"] : []),
                 ...(decrypt(current.dateOfBirthEncrypted) !== value.dateOfBirth ? ["dateOfBirth"] : []),
-                ...(decrypt(current.addressEncrypted) !== address ? ["address"] : []),
+                ...(getResidentAddress(current) !== address ? ["address"] : []),
                 ...(decrypt(current.phoneEncrypted) !== value.phone ? ["phone"] : []),
                 ...(decrypt(current.civilStatusEncrypted) !== value.civilStatus ? ["civilStatus"] : []),
                 ...((current.genderEncrypted ? decrypt(current.genderEncrypted) : "") !== value.gender ? ["gender"] : []),
@@ -90,19 +82,14 @@ export async function PATCH(request) {
                 data: {
                     fullNameEncrypted: encrypt(fullName),
                     dateOfBirthEncrypted: encrypt(value.dateOfBirth),
-                    addressEncrypted: encrypt(address),
                     streetAddressEncrypted: encrypt(value.street),
-                    sitio: value.purokSitio,
                     firstNameEncrypted: encrypt(value.firstName),
                     middleNameEncrypted: encrypt(value.middleName),
                     lastNameEncrypted: encrypt(value.lastName),
                     suffixEncrypted: encrypt(value.suffix),
-                    streetEncrypted: encrypt(value.street),
                     purokSitioEncrypted: encrypt(value.purokSitio),
                     barangayEncrypted: encrypt(value.barangay),
                     cityMunicipalityEncrypted: encrypt(value.cityMunicipality),
-                    provinceEncrypted: encrypt(value.province),
-                    postalCodeEncrypted: encrypt(value.postalCode),
                     phoneEncrypted: encrypt(value.phone),
                     civilStatusEncrypted: encrypt(value.civilStatus),
                     genderEncrypted: encrypt(value.gender),

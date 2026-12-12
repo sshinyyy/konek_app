@@ -1,6 +1,7 @@
 import { UserRole } from "@prisma/client";
 import { ApiError, errorResponse } from "@/lib/api";
 import { getSession } from "@/lib/auth";
+import { decrypt } from "@/lib/crypto";
 import { withRlsContext } from "@/lib/rls";
 export async function GET() {
     try {
@@ -25,10 +26,7 @@ export async function GET() {
                 tx.auditLog.count({
                     where: { action: "RESIDENT_PROFILE_UPDATED", entity: "ResidentProfile" },
                 }),
-                tx.residentProfile.groupBy({
-                    by: ["sitio"],
-                    _count: { _all: true },
-                }),
+                tx.residentProfile.findMany({ select: { purokSitioEncrypted: true } }),
                 tx.documentRequest.groupBy({
                     by: ["status"],
                     _count: { _all: true },
@@ -47,8 +45,13 @@ export async function GET() {
                     where: { issuedAt: { gte: currentMonthStart, lt: new Date(Date.UTC(currentMonthStart.getUTCFullYear(), currentMonthStart.getUTCMonth() + 1, 1)) } },
                 }),
             ]);
-            const residentsBySitioSummary = residentsBySitio
-                .map(({ sitio, _count }) => ({ sitio: sitio?.trim() || "Not specified", count: _count._all }))
+            const residentGroups = new Map();
+            for (const profile of residentsBySitio) {
+                const sitio = profile.purokSitioEncrypted ? decrypt(profile.purokSitioEncrypted).trim() : "";
+                const label = sitio || "Not specified";
+                residentGroups.set(label, (residentGroups.get(label) ?? 0) + 1);
+            }
+            const residentsBySitioSummary = Array.from(residentGroups, ([sitio, count]) => ({ sitio, count }))
                 .sort((left, right) => right.count - left.count);
             return {
                 accountCount,

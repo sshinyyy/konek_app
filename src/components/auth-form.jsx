@@ -21,7 +21,7 @@ function AuthFormContent({ mode }) {
     const [form, setForm] = useState({
         email: "", password: "", firstName: "", middleName: "", lastName: "", suffix: "",
         dateOfBirth: "", street: "", purokSitio: "", barangay: "",
-        cityMunicipality: "", province: "", postalCode: "", phone: "", civilStatus: "Single", gender: "",
+        cityMunicipality: "", phone: "", civilStatus: "Single", gender: "",
     });
     const isRegister = mode === "register";
     const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));

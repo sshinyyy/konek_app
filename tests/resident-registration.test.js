@@ -68,14 +68,14 @@ describe("POST /api/v1/auth/register", () => {
         }));
         expect(mocks.createProfile).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({
-                addressEncrypted: "encrypted:Sitio Uno",
-                sitio: "Sitio Uno",
                 streetAddressEncrypted: "encrypted:",
-                streetEncrypted: "encrypted:",
+                purokSitioEncrypted: "encrypted:Sitio Uno",
                 genderEncrypted: "encrypted:Female",
             }),
         }));
         expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("houseNumberEncrypted");
+        expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("addressEncrypted");
+        expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("sitio");
     });
     it("requires a supported gender before creating a resident account", async () => {
         const response = await POST(registrationRequest({ ...validRegistration, gender: undefined }));

@@ -84,17 +84,14 @@ test("resident signs in, submits a request, and staff reviews it", async ({ brow
                 userId: residentId,
                 fullNameEncrypted: encrypt("E2E Synthetic Resident"),
                 dateOfBirthEncrypted: encrypt("1990-01-01"),
-                addressEncrypted: encrypt("Synthetic Test Street, Test Purok"),
+                streetAddressEncrypted: encrypt("Synthetic Test Street"),
                 phoneEncrypted: encrypt("0000000000"),
                 civilStatusEncrypted: encrypt("Single"),
                 firstNameEncrypted: encrypt("E2E"),
                 lastNameEncrypted: encrypt("Synthetic"),
-                streetEncrypted: encrypt("Synthetic Test Street"),
                 purokSitioEncrypted: encrypt("Test Purok"),
                 barangayEncrypted: encrypt("Test Barangay"),
                 cityMunicipalityEncrypted: encrypt("Test City"),
-                provinceEncrypted: encrypt("Test Province"),
-                postalCodeEncrypted: encrypt("0000"),
             },
         }));
         const initialRequestApiCalls = [];

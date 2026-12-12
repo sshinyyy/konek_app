@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
     countAccounts: vi.fn(),
     countPendingApprovals: vi.fn(),
     countProfileChanges: vi.fn(),
-    groupResidentsBySitio: vi.fn(),
+    findProfilesWithSitio: vi.fn(),
     groupRequestsByStatus: vi.fn(),
     groupRequestsByType: vi.fn(),
     countMonthlyRequests: vi.fn(),
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     findResidents: vi.fn(),
     findProfile: vi.fn(),
     createAudit: vi.fn(),
-    decrypt: vi.fn((value) => `decrypted:${value}`),
+    decrypt: vi.fn((value) => value.replace("encrypted:", "")),
 }));
 vi.mock("@/lib/auth", () => ({ getSession: mocks.getSession }));
 vi.mock("@/lib/rls", () => ({ withRlsContext: mocks.withRlsContext }));
@@ -32,9 +32,9 @@ describe("admin resident endpoints", () => {
         mocks.countAccounts.mockResolvedValue(24);
         mocks.countPendingApprovals.mockResolvedValue(6);
         mocks.countProfileChanges.mockResolvedValue(9);
-        mocks.groupResidentsBySitio.mockResolvedValue([
-            { sitio: "Sitio Uno", _count: { _all: 15 } },
-            { sitio: null, _count: { _all: 9 } },
+        mocks.findProfilesWithSitio.mockResolvedValue([
+            { purokSitioEncrypted: "encrypted:Sitio Uno" },
+            { purokSitioEncrypted: null },
         ]);
         mocks.groupRequestsByStatus.mockResolvedValue([
             { status: "PENDING", _count: { _all: 3 } },
@@ -51,28 +51,24 @@ describe("admin resident endpoints", () => {
                 isActive: true,
                 isRejected: false,
                 createdAt: new Date("2026-11-01T10:00:00.000Z"),
-                profile: { fullNameEncrypted: "resident-name", sitio: "Sitio Uno" },
+                profile: { fullNameEncrypted: "encrypted:resident-name", purokSitioEncrypted: "encrypted:Sitio Uno" },
             }]);
         mocks.findProfile.mockResolvedValue({
             id: "00000000-0000-4000-8000-000000000002",
             userId: "00000000-0000-4000-8000-000000000001",
-            fullNameEncrypted: "resident-name",
-            dateOfBirthEncrypted: "date-of-birth",
-            addressEncrypted: "address",
-            phoneEncrypted: "phone",
-            civilStatusEncrypted: "civil-status",
-            genderEncrypted: "gender",
-            firstNameEncrypted: "first-name",
-            middleNameEncrypted: "middle-name",
-            lastNameEncrypted: "last-name",
-            suffixEncrypted: "suffix",
-            houseNumberEncrypted: "house",
-            streetEncrypted: "street",
-            purokSitioEncrypted: "purok",
-            barangayEncrypted: "barangay",
-            cityMunicipalityEncrypted: "city",
-            provinceEncrypted: "province",
-            postalCodeEncrypted: "postal-code",
+            fullNameEncrypted: "encrypted:resident-name",
+            dateOfBirthEncrypted: "encrypted:date-of-birth",
+            streetAddressEncrypted: "encrypted:street",
+            phoneEncrypted: "encrypted:phone",
+            civilStatusEncrypted: "encrypted:civil-status",
+            genderEncrypted: "encrypted:gender",
+            firstNameEncrypted: "encrypted:first-name",
+            middleNameEncrypted: "encrypted:middle-name",
+            lastNameEncrypted: "encrypted:last-name",
+            suffixEncrypted: "encrypted:suffix",
+            purokSitioEncrypted: "encrypted:purok",
+            barangayEncrypted: "encrypted:barangay",
+            cityMunicipalityEncrypted: "encrypted:city",
             createdAt: new Date("2026-10-01T10:00:00.000Z"),
             updatedAt: new Date("2026-11-01T10:00:00.000Z"),
             user: {
@@ -91,7 +87,7 @@ describe("admin resident endpoints", () => {
                 findMany: mocks.findResidents,
             },
             auditLog: { count: mocks.countProfileChanges, create: mocks.createAudit },
-            residentProfile: { findUnique: mocks.findProfile, groupBy: mocks.groupResidentsBySitio },
+            residentProfile: { findUnique: mocks.findProfile, findMany: mocks.findProfilesWithSitio },
             documentRequest: {
                 groupBy: vi.fn(({ by }) => by[0] === "status" ? mocks.groupRequestsByStatus() : mocks.groupRequestsByType()),
                 count: mocks.countMonthlyRequests,
@@ -108,8 +104,8 @@ describe("admin resident endpoints", () => {
             pendingApprovalCount: 6,
             profileChangeCount: 9,
             residentsBySitio: [
-                { sitio: "Sitio Uno", count: 15 },
-                { sitio: "Not specified", count: 9 },
+                { sitio: "Sitio Uno", count: 1 },
+                { sitio: "Not specified", count: 1 },
             ],
             requestCounts: { PENDING: 3, ISSUED: 7 },
             requestTypeCounts: { BARANGAY_CLEARANCE: 5 },
@@ -138,7 +134,7 @@ describe("admin resident endpoints", () => {
             id: "00000000-0000-4000-8000-000000000001",
             email: "resident@example.test",
             isRejected: false,
-            fullName: "decrypted:resident-name",
+            fullName: "resident-name",
             sitio: "Sitio Uno",
         });
         expect(body.nextCursor).toBeNull();
@@ -152,12 +148,8 @@ describe("admin resident endpoints", () => {
         const response = await getResidents(request);
         expect(response.status).toBe(200);
         expect(mocks.findResidents).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                role: "RESIDENT",
-                isActive: false,
-                isRejected: false,
-                profile: { is: { sitio: { contains: "Uno", mode: "insensitive" } } },
-            },
+            where: { role: "RESIDENT", isActive: false, isRejected: false },
+            take: 100,
         }));
     });
     it("filters declined resident accounts separately from pending approvals", async () => {
@@ -177,9 +169,9 @@ describe("admin resident endpoints", () => {
         expect(body.account.email).toBe("resident@example.test");
         expect(body.account.isRejected).toBe(false);
         expect(body.profile).toMatchObject({
-            fullName: "decrypted:resident-name",
-            firstName: "decrypted:first-name",
-            phone: "decrypted:phone",
+            fullName: "resident-name",
+            firstName: "first-name",
+            phone: "phone",
         });
         expect(body.profile).not.toHaveProperty("houseNumber");
         expect(mocks.createAudit).toHaveBeenCalledWith({

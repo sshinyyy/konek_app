@@ -42,7 +42,7 @@ stagingDescribe("non-production PostgreSQL row-level security", () => {
                         userId: session.userId,
                         fullNameEncrypted: encrypt(`Synthetic Resident ${index}`),
                         dateOfBirthEncrypted: encrypt("1990-01-01"),
-                        addressEncrypted: encrypt(`Synthetic Address ${index}`),
+                        streetAddressEncrypted: encrypt(`Synthetic Address ${index}`),
                         phoneEncrypted: encrypt("0000000000"),
                         civilStatusEncrypted: encrypt("Single"),
                     },

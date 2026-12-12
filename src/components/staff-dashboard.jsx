@@ -204,8 +204,14 @@ export function StaffDashboard({ initialProfile, section = "dashboard", initialP
           <div><h2 className="text-[16px] font-semibold">Profile details</h2><p className="mt-1 text-[11px] text-[#87928a]">Update the details shown in your {isAdministrator ? "administrator" : "staff"} account.</p></div>
         </div>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={saveProfile}>
-          <label className="text-[11px] font-semibold text-[#536157]">Full name
-            <input autoComplete="name" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={150} minLength={2} onChange={(event) => setProfile((current) => ({ ...current, fullName: event.target.value }))} required value={profile.fullName}/>
+          <label className="text-[11px] font-semibold text-[#536157]">First name
+            <input autoComplete="given-name" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={150} onChange={(event) => setProfile((current) => ({ ...current, firstName: event.target.value }))} required value={profile.firstName}/>
+          </label>
+          <label className="text-[11px] font-semibold text-[#536157]">Middle name
+            <input autoComplete="additional-name" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={80} onChange={(event) => setProfile((current) => ({ ...current, middleName: event.target.value }))} value={profile.middleName}/>
+          </label>
+          <label className="text-[11px] font-semibold text-[#536157]">Last name
+            <input autoComplete="family-name" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={80} onChange={(event) => setProfile((current) => ({ ...current, lastName: event.target.value }))} required value={profile.lastName}/>
           </label>
           <label className="text-[11px] font-semibold text-[#536157]">Job title
             <input autoComplete="organization-title" className="field mt-1.5 min-h-[38px] text-[11px]" maxLength={150} minLength={2} onChange={(event) => setProfile((current) => ({ ...current, jobTitle: event.target.value }))} placeholder={isAdministrator ? "e.g. Barangay Administrator" : "e.g. Barangay Secretary"} required value={profile.jobTitle}/>

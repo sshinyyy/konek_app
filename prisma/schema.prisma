@@ -61,9 +61,7 @@ model ResidentProfile {
   userId                    String   @unique @db.Uuid
   fullNameEncrypted         String
   dateOfBirthEncrypted      String
-  addressEncrypted          String
   streetAddressEncrypted    String?
-  sitio                     String?  @db.VarChar(100)
   phoneEncrypted            String
   civilStatusEncrypted      String
   genderEncrypted           String?
@@ -71,29 +69,25 @@ model ResidentProfile {
   middleNameEncrypted       String?
   lastNameEncrypted         String?
   suffixEncrypted           String?
-  houseNumberEncrypted      String?
-  streetEncrypted           String?
   purokSitioEncrypted       String?
   barangayEncrypted         String?
   cityMunicipalityEncrypted String?
-  provinceEncrypted         String?
-  postalCodeEncrypted       String?
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
   user                      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([sitio])
 }
 
 model StaffProfile {
-  id                String   @id @default(uuid()) @db.Uuid
-  userId            String   @unique @db.Uuid
-  fullNameEncrypted String
-  jobTitle          String   @db.VarChar(150)
-  phoneEncrypted    String
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @unique @db.Uuid
+  firstNameEncrypted  String
+  middleNameEncrypted String?
+  lastNameEncrypted   String?
+  jobTitle            String   @db.VarChar(150)
+  phoneEncrypted      String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model DocumentRequest {

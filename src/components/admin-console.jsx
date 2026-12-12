@@ -470,7 +470,7 @@ function AdminOverview({ loading, reduceMotion, residentSummary, staff, audit, v
         <div className={styles.analysisStack}>
           <section aria-labelledby="resident-distribution-title" className={styles.panel}>
             <header className={styles.panelHeader}>
-              <div><p className={styles.kicker}>RESIDENT DIRECTORY</p><h2 className={styles.panelTitle} id="resident-distribution-title">Residents by purok / sitio</h2><p className={styles.panelHint}>Counts are grouped using the resident profile’s sitio field.</p></div>
+              <div><p className={styles.kicker}>RESIDENT DIRECTORY</p><h2 className={styles.panelTitle} id="resident-distribution-title">Residents by purok / sitio</h2><p className={styles.panelHint}>Counts are grouped from encrypted resident locality details.</p></div>
               <ChartNoAxesColumnIncreasing aria-hidden="true" color="#64748b" size={18}/>
             </header>
             {loading ? <div aria-label="Loading resident distribution" className={styles.panelBody}><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/><div className={`${styles.skeleton} ${styles.skeletonLine}`}/></div>

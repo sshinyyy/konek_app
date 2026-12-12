@@ -7,7 +7,7 @@ const label = "mb-1.5 block text-[12px] font-semibold text-[#4d5b53]";
 const blank = {
     firstName: "", middleName: "", lastName: "", suffix: "", dateOfBirth: "",
     street: "", purokSitio: "", barangay: "",
-    cityMunicipality: "", province: "", postalCode: "",
+    cityMunicipality: "",
     phone: "", civilStatus: "Single", gender: "",
 };
 function toLocalMobileNumber(phone) {
@@ -40,8 +40,6 @@ export function ProfileForm({ email }) {
                     purokSitio: profile.purokSitio ?? "",
                     barangay: profile.barangay ?? "",
                     cityMunicipality: profile.cityMunicipality ?? "",
-                    province: profile.province ?? "",
-                    postalCode: profile.postalCode ?? "",
                     phone: toLocalMobileNumber(profile.phone ?? ""),
                     civilStatus: profile.civilStatus ?? "Single",
                     gender: profile.gender ?? "",

@@ -5,9 +5,9 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { assertSameOrigin, ApiError, errorResponse, readJson } from "@/lib/api";
 import { encrypt } from "@/lib/crypto";
+import { formatResidentName, residentProfileSchema } from "@/lib/resident-profile-schema";
 import { prisma } from "@/lib/prisma";
 import { rateLimitResponse } from "@/lib/rate-limit";
-import { formatResidentAddress, formatResidentName, residentProfileSchema } from "@/lib/resident-profile-schema";
 export const runtime = "nodejs";
 const schema = residentProfileSchema.extend({
     email: z.email().max(320),
@@ -47,19 +47,14 @@ export async function POST(request) {
                     userId: createdUser.id,
                     fullNameEncrypted: encrypt(formatResidentName(input)),
                     dateOfBirthEncrypted: encrypt(input.dateOfBirth),
-                    addressEncrypted: encrypt(formatResidentAddress(input)),
                     streetAddressEncrypted: encrypt(input.street),
-                    sitio: input.purokSitio,
                     firstNameEncrypted: encrypt(input.firstName),
                     middleNameEncrypted: encrypt(input.middleName),
                     lastNameEncrypted: encrypt(input.lastName),
                     suffixEncrypted: encrypt(input.suffix),
-                    streetEncrypted: encrypt(input.street),
                     purokSitioEncrypted: encrypt(input.purokSitio),
                     barangayEncrypted: encrypt(input.barangay),
                     cityMunicipalityEncrypted: encrypt(input.cityMunicipality),
-                    provinceEncrypted: encrypt(input.province),
-                    postalCodeEncrypted: encrypt(input.postalCode),
                     phoneEncrypted: encrypt(input.phone),
                     civilStatusEncrypted: encrypt(input.civilStatus),
                     genderEncrypted: encrypt(input.gender),
