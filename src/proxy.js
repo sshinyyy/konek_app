@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session-token";
 import { roleCanAccessPath } from "@/lib/session-access";
-const publicPaths = ["/login", "/register", "/verify", "/privacy"];
+const publicPaths = ["/login", "/register", "/verify", "/privacy", "/application-status"];
 export async function proxy(request) {
     const { pathname } = request.nextUrl;
     if (publicPaths.includes(pathname) ||
         pathname.startsWith("/api/v1/auth/") ||
+        pathname.startsWith("/api/v1/application-status/") ||
+        pathname === "/api/v1/application-status" ||
         pathname === "/api/v1/verify") {
         return NextResponse.next();
     }

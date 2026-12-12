@@ -26,7 +26,10 @@ describe("resident profile audit events", () => {
             updatedAt: new Date("2026-12-01T10:00:00.000Z"),
         });
         mocks.findCurrentProfile.mockResolvedValue({
-            fullNameEncrypted: "encrypted:Old Resident",
+            firstNameEncrypted: "encrypted:Old",
+            middleNameEncrypted: "encrypted:",
+            lastNameEncrypted: "encrypted:Resident",
+            suffixEncrypted: "encrypted:",
             dateOfBirthEncrypted: "encrypted:1980-01-01",
             streetAddressEncrypted: "encrypted:Old address",
             purokSitioEncrypted: "encrypted:",
@@ -35,7 +38,6 @@ describe("resident profile audit events", () => {
             genderEncrypted: "encrypted:Male",
         });
         mocks.findProfile.mockResolvedValue({
-            fullNameEncrypted: "encrypted:Jordan Resident",
             firstNameEncrypted: "encrypted:Jordan",
             middleNameEncrypted: "encrypted:",
             lastNameEncrypted: "encrypted:Resident",
@@ -73,7 +75,6 @@ describe("resident profile audit events", () => {
     });
     it("does not repeat purok when a migrated legacy address already contains it", async () => {
         mocks.findProfile.mockResolvedValue({
-            fullNameEncrypted: "encrypted:Jordan Resident",
             firstNameEncrypted: "encrypted:Jordan",
             middleNameEncrypted: "encrypted:",
             lastNameEncrypted: "encrypted:Resident",

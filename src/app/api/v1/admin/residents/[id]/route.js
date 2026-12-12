@@ -4,6 +4,7 @@ import { ApiError, errorResponse } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
 import { getResidentAddress, getResidentStreet } from "@/lib/resident-address";
+import { getResidentFullName, getResidentNameParts } from "@/lib/resident-name";
 import { withRlsContext } from "@/lib/rls";
 export async function GET(_request, context) {
     try {
@@ -18,7 +19,20 @@ export async function GET(_request, context) {
                 where: { userId: id },
                 include: {
                     user: {
-                        select: { id: true, email: true, role: true, isActive: true, isRejected: true, createdAt: true, updatedAt: true },
+                        select: {
+                            id: true,
+                            email: true,
+                            role: true,
+                            isActive: true,
+                            isRejected: true,
+                            reviewMessage: true,
+                            createdAt: true,
+                            updatedAt: true,
+                            applicationProofs: {
+                                orderBy: { createdAt: "desc" },
+                                select: { id: true, fileName: true, status: true, createdAt: true },
+                            },
+                        },
                     },
                 },
             });
@@ -34,26 +48,25 @@ export async function GET(_request, context) {
                     details: { sectionsViewed: ["account", "residentProfile", "contact", "address"] },
                 },
             });
-            const fullName = decrypt(profile.fullNameEncrypted);
-            const nameParts = fullName.trim().split(/\s+/);
-            const hasStructuredName = Boolean(profile.firstNameEncrypted && profile.lastNameEncrypted);
+            const nameParts = getResidentNameParts(profile);
+            const fullName = getResidentFullName(profile);
             return {
                 account: {
                     id: profile.user.id,
                     email: profile.user.email,
                     isActive: profile.user.isActive,
                     isRejected: profile.user.isRejected,
+                    reviewMessage: profile.user.reviewMessage,
                     createdAt: profile.user.createdAt,
                     updatedAt: profile.user.updatedAt,
                 },
+                proofs: profile.user.applicationProofs,
                 profile: {
                     fullName,
-                    firstName: hasStructuredName ? decrypt(profile.firstNameEncrypted ?? "") : nameParts[0] ?? "",
-                    middleName: hasStructuredName ? decrypt(profile.middleNameEncrypted ?? "") : nameParts.slice(1, -1).join(" "),
-                    lastName: profile.lastNameEncrypted
-                        ? decrypt(profile.lastNameEncrypted)
-                        : nameParts.length > 1 ? nameParts[nameParts.length - 1] : "",
-                    suffix: profile.suffixEncrypted ? decrypt(profile.suffixEncrypted) : "",
+                    firstName: nameParts.firstName,
+                    middleName: nameParts.middleName,
+                    lastName: nameParts.lastName,
+                    suffix: nameParts.suffix,
                     dateOfBirth: decrypt(profile.dateOfBirthEncrypted),
                     address: getResidentAddress(profile),
                     street: getResidentStreet(profile),

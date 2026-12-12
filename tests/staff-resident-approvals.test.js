@@ -31,7 +31,10 @@ describe("staff resident account approvals", () => {
                 email: "resident@example.test",
                 createdAt: new Date("2026-11-01T10:00:00.000Z"),
                 profile: {
-                    fullNameEncrypted: "resident-name",
+                    firstNameEncrypted: "resident-name",
+                    middleNameEncrypted: null,
+                    lastNameEncrypted: null,
+                    suffixEncrypted: null,
                     streetAddressEncrypted: "encrypted:street",
                     purokSitioEncrypted: "encrypted:Sitio Uno",
                 },
@@ -74,7 +77,7 @@ describe("staff resident account approvals", () => {
         expect(response.status).toBe(200);
         expect(mocks.updateResidents).toHaveBeenCalledWith({
             where: { id: residentId, role: "RESIDENT", isActive: false, isRejected: false },
-            data: { isActive: true },
+            data: { isActive: true, reviewMessage: null },
         });
         expect(mocks.createAudit).toHaveBeenCalledWith({
             data: {

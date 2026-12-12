@@ -5,7 +5,13 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { assertSameOrigin, ApiError, errorResponse, readJson } from "@/lib/api";
 import { encrypt } from "@/lib/crypto";
-import { formatResidentName, residentProfileSchema } from "@/lib/resident-profile-schema";
+import {
+    APPLICATION_STATUS_COOKIE,
+    APPLICATION_STATUS_TTL_SECONDS,
+    createApplicationStatusToken,
+    SESSION_COOKIE,
+} from "@/lib/session-token";
+import { residentProfileSchema } from "@/lib/resident-profile-schema";
 import { prisma } from "@/lib/prisma";
 import { rateLimitResponse } from "@/lib/rate-limit";
 export const runtime = "nodejs";
@@ -45,7 +51,6 @@ export async function POST(request) {
             await transaction.residentProfile.create({
                 data: {
                     userId: createdUser.id,
-                    fullNameEncrypted: encrypt(formatResidentName(input)),
                     dateOfBirthEncrypted: encrypt(input.dateOfBirth),
                     streetAddressEncrypted: encrypt(input.street),
                     firstNameEncrypted: encrypt(input.firstName),
@@ -71,13 +76,29 @@ export async function POST(request) {
             });
             return createdUser;
         });
-        return NextResponse.json({
+        const statusToken = await createApplicationStatusToken({ userId: user.id, email: user.email });
+        const response = NextResponse.json({
             id: user.id,
             email: user.email,
             role: user.role,
             pendingApproval: true,
             message: "Your account is awaiting review by authorized barangay staff.",
         }, { status: 201 });
+        response.cookies.set(APPLICATION_STATUS_COOKIE, statusToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "strict",
+            path: "/",
+            maxAge: APPLICATION_STATUS_TTL_SECONDS,
+        });
+        response.cookies.set(SESSION_COOKIE, "", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "strict",
+            path: "/",
+            maxAge: 0,
+        });
+        return response;
     }
     catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

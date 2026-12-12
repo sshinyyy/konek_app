@@ -1,4 +1,4 @@
-﻿-- CreateEnum
+-- CreateEnum
 CREATE TYPE "UserRole" AS ENUM ('RESIDENT', 'STAFF', 'ADMIN');
 
 -- CreateEnum
@@ -17,6 +17,8 @@ CREATE TABLE "User" (
     "passwordHash" TEXT NOT NULL,
     "role" "UserRole" NOT NULL DEFAULT 'RESIDENT',
     "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "isRejected" BOOLEAN NOT NULL DEFAULT false,
+    "reviewMessage" VARCHAR(1000),
     "privacyNoticeAcceptedAt" TIMESTAMP(3),
     "privacyNoticeVersion" VARCHAR(40),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -29,7 +31,6 @@ CREATE TABLE "User" (
 CREATE TABLE "ResidentProfile" (
     "id" UUID NOT NULL,
     "userId" UUID NOT NULL,
-    "fullNameEncrypted" TEXT NOT NULL,
     "dateOfBirthEncrypted" TEXT NOT NULL,
     "streetAddressEncrypted" TEXT,
     "phoneEncrypted" TEXT NOT NULL,
@@ -91,6 +92,20 @@ CREATE TABLE "SupportingDocument" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "SupportingDocument_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ResidentApplicationProof" (
+    "id" UUID NOT NULL,
+    "userId" UUID NOT NULL,
+    "objectKey" TEXT NOT NULL,
+    "fileName" VARCHAR(255) NOT NULL,
+    "mimeType" VARCHAR(100) NOT NULL,
+    "sizeBytes" INTEGER NOT NULL,
+    "status" "UploadStatus" NOT NULL DEFAULT 'PENDING',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ResidentApplicationProof_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -186,6 +201,12 @@ CREATE UNIQUE INDEX "SupportingDocument_objectKey_key" ON "SupportingDocument"("
 CREATE INDEX "SupportingDocument_requestId_status_idx" ON "SupportingDocument"("requestId", "status");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "ResidentApplicationProof_objectKey_key" ON "ResidentApplicationProof"("objectKey");
+
+-- CreateIndex
+CREATE INDEX "ResidentApplicationProof_userId_status_idx" ON "ResidentApplicationProof"("userId", "status");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "IssuedDocument_requestId_key" ON "IssuedDocument"("requestId");
 
 -- CreateIndex
@@ -226,6 +247,9 @@ ALTER TABLE "DocumentRequest" ADD CONSTRAINT "DocumentRequest_decidedById_fkey" 
 
 -- AddForeignKey
 ALTER TABLE "SupportingDocument" ADD CONSTRAINT "SupportingDocument_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "DocumentRequest"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ResidentApplicationProof" ADD CONSTRAINT "ResidentApplicationProof_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "IssuedDocument" ADD CONSTRAINT "IssuedDocument_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "DocumentRequest"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

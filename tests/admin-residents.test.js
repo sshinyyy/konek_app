@@ -51,12 +51,11 @@ describe("admin resident endpoints", () => {
                 isActive: true,
                 isRejected: false,
                 createdAt: new Date("2026-11-01T10:00:00.000Z"),
-                profile: { fullNameEncrypted: "encrypted:resident-name", purokSitioEncrypted: "encrypted:Sitio Uno" },
+                profile: { firstNameEncrypted: "encrypted:resident-name", middleNameEncrypted: null, lastNameEncrypted: null, suffixEncrypted: null, purokSitioEncrypted: "encrypted:Sitio Uno" },
             }]);
         mocks.findProfile.mockResolvedValue({
             id: "00000000-0000-4000-8000-000000000002",
             userId: "00000000-0000-4000-8000-000000000001",
-            fullNameEncrypted: "encrypted:resident-name",
             dateOfBirthEncrypted: "encrypted:date-of-birth",
             streetAddressEncrypted: "encrypted:street",
             phoneEncrypted: "encrypted:phone",
@@ -77,6 +76,8 @@ describe("admin resident endpoints", () => {
                 role: "RESIDENT",
                 isActive: true,
                 isRejected: false,
+                reviewMessage: null,
+                applicationProofs: [],
                 createdAt: new Date("2026-10-01T10:00:00.000Z"),
                 updatedAt: new Date("2026-11-01T10:00:00.000Z"),
             },
@@ -169,7 +170,7 @@ describe("admin resident endpoints", () => {
         expect(body.account.email).toBe("resident@example.test");
         expect(body.account.isRejected).toBe(false);
         expect(body.profile).toMatchObject({
-            fullName: "resident-name",
+            fullName: "first-name middle-name last-name, suffix",
             firstName: "first-name",
             phone: "phone",
         });

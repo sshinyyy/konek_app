@@ -82,7 +82,6 @@ test("resident signs in, submits a request, and staff reviews it", async ({ brow
         await withRlsContext(residentSession, (tx) => tx.residentProfile.create({
             data: {
                 userId: residentId,
-                fullNameEncrypted: encrypt("E2E Synthetic Resident"),
                 dateOfBirthEncrypted: encrypt("1990-01-01"),
                 streetAddressEncrypted: encrypt("Synthetic Test Street"),
                 phoneEncrypted: encrypt("0000000000"),

@@ -1,6 +1,7 @@
 import { UserRole } from "@prisma/client";
 import { decrypt } from "@/lib/crypto";
 import { getResidentAddress } from "@/lib/resident-address";
+import { getResidentFullName } from "@/lib/resident-name";
 import { withRlsContext } from "@/lib/rls";
 import { REQUEST_PAGE_SIZE } from "@/lib/request-pagination";
 function serializeRequest(request) {
@@ -59,7 +60,10 @@ export async function getRequestPage(session, page, includeSummary = true) {
                             email: true,
                             profile: {
                                 select: {
-                                    fullNameEncrypted: true,
+                                    firstNameEncrypted: true,
+                                    middleNameEncrypted: true,
+                                    lastNameEncrypted: true,
+                                    suffixEncrypted: true,
                                     dateOfBirthEncrypted: true,
                                     streetAddressEncrypted: true,
                                     purokSitioEncrypted: true,
@@ -81,7 +85,7 @@ export async function getRequestPage(session, page, includeSummary = true) {
                             resident: {
                                 id: request.resident.id,
                                 email: request.resident.email,
-                                fullName: decrypt(request.resident.profile.fullNameEncrypted),
+                                fullName: getResidentFullName(request.resident.profile),
                                 dateOfBirth: decrypt(request.resident.profile.dateOfBirthEncrypted),
                                 address: getResidentAddress(request.resident.profile),
                                 phone: decrypt(request.resident.profile.phoneEncrypted),

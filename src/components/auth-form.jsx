@@ -15,7 +15,6 @@ function AuthFormContent({ mode }) {
     const [busy, setBusy] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
-    const [registrationPending, setRegistrationPending] = useState(false);
     const [step, setStep] = useState(1);
     const reduceMotion = useReducedMotion();
     const [form, setForm] = useState({
@@ -55,8 +54,8 @@ function AuthFormContent({ mode }) {
             const result = await readJsonResponse(response, "We could not complete that request. Please try again.");
             if (!response.ok)
                 throw new Error(result.error ?? "We could not complete that request.");
-            if (isRegister && result.pendingApproval) {
-                setRegistrationPending(true);
+            if (result.applicationStatusOnly || (isRegister && result.pendingApproval)) {
+                router.replace("/application-status");
                 return;
             }
             const destination = result.role === "ADMIN" ? "/admin"
@@ -91,12 +90,7 @@ function AuthFormContent({ mode }) {
             </p>
         </motion.div>
         <AnimatePresence initial={false} mode="wait">
-        {registrationPending ? (<motion.div animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-[#d9e9db] bg-[#f0f7f0] p-5 text-center" exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} initial={{ opacity: 0, y: 8 }} key="registration-submitted" transition={{ duration: reduceMotion ? 0 : 0.2 }}>
-            <ShieldCheck className="mx-auto text-[#4c805a]" size={24}/>
-            <h3 className="mt-3 text-[15px] font-semibold text-[#304238]">Account submitted for review</h3>
-            <p className="mt-2 text-[12px] leading-5 text-[#68766d]">Authorized barangay staff must review and activate your resident account before you can sign in.</p>
-            <Link className="button-primary mt-4" href="/login">Return to sign in</Link>
-          </motion.div>) : <motion.form animate={{ opacity: 1, y: 0 }} className="space-y-4" exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} initial={{ opacity: 0, y: 8 }} key={`auth-form-${mode}-${step}`} onSubmit={submit} transition={{ duration: reduceMotion ? 0 : 0.2 }}>
+        <motion.form animate={{ opacity: 1, y: 0 }} className="space-y-4" exit={reduceMotion ? undefined : { opacity: 0, y: -6 }} initial={{ opacity: 0, y: 8 }} key={`auth-form-${mode}-${step}`} onSubmit={submit} transition={{ duration: reduceMotion ? 0 : 0.2 }}>
             {isRegister && step === 2 && (<>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className={labelClass}>First Name:<input autoComplete="given-name" className={`${inputClass} mt-1.5`} onChange={(event) => update("firstName", event.target.value)} required value={form.firstName}/></label>
@@ -146,14 +140,14 @@ function AuthFormContent({ mode }) {
               {busy ? "Please wait…" : isRegister && step === 1 ? <>Continue to profile <ArrowRight size={15}/></> : isRegister ? <>Create account <Check size={15}/></> : <>Sign in <ArrowRight size={15}/></>}
             </Button>
             {isRegister && step === 2 && (<button className="button-secondary w-full" onClick={() => setStep(1)} type="button"><ArrowLeft size={14}/> Back to account details</button>)}
-        </motion.form>}
+        </motion.form>
         </AnimatePresence>
-        {!registrationPending && <p className="mt-6 text-center text-[12px] text-[#7b867f]">
+        <p className="mt-6 text-center text-[12px] text-[#7b867f]">
             {isRegister ? "Already registered?" : "New to the resident portal?"}{" "}
             <Link className="font-semibold text-[#145b43] hover:underline" href={isRegister ? "/login" : "/register"}>
               {isRegister ? "Sign in" : "Create an account"}
             </Link>
-        </p>}
+        </p>
         <p className="mt-7 flex items-center justify-center gap-1.5 text-[10px] text-[#9aa39d]"><ShieldCheck size={13}/> Your personal information is protected and encrypted.</p>
       </motion.section>
     </main>);

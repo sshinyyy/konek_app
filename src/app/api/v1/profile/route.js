@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { UserRole } from "@prisma/client";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { getResidentAddress, getResidentStreet } from "@/lib/resident-address";
+import { getResidentFullName, getResidentNameParts } from "@/lib/resident-name";
 import { withRlsContext } from "@/lib/rls";
 import { formatResidentAddress, formatResidentName, residentProfileSchema } from "@/lib/resident-profile-schema";
 export async function GET() {
@@ -15,17 +16,13 @@ export async function GET() {
         const profile = await withRlsContext(session, (tx) => tx.residentProfile.findUnique({ where: { userId: session.userId } }));
         if (!profile)
             throw new ApiError(404, "Resident profile not found.");
-        const fullName = decrypt(profile.fullNameEncrypted);
-        const nameParts = fullName.trim().split(/\s+/);
-        const hasStructuredName = Boolean(profile.firstNameEncrypted && profile.lastNameEncrypted);
+        const nameParts = getResidentNameParts(profile);
         const hasStructuredAddress = Boolean(profile.streetAddressEncrypted || profile.purokSitioEncrypted || profile.barangayEncrypted || profile.cityMunicipalityEncrypted);
         return Response.json({
-            firstName: hasStructuredName ? decrypt(profile.firstNameEncrypted ?? "") : nameParts[0] ?? "",
-            middleName: hasStructuredName ? decrypt(profile.middleNameEncrypted ?? "") : nameParts.slice(1, -1).join(" "),
-            lastName: profile.lastNameEncrypted
-                ? decrypt(profile.lastNameEncrypted)
-                : nameParts.length > 1 ? nameParts[nameParts.length - 1] : "",
-            suffix: profile.suffixEncrypted ? decrypt(profile.suffixEncrypted) : "",
+            firstName: nameParts.firstName,
+            middleName: nameParts.middleName,
+            lastName: nameParts.lastName,
+            suffix: nameParts.suffix,
             dateOfBirth: decrypt(profile.dateOfBirthEncrypted),
             address: getResidentAddress(profile),
             street: getResidentStreet(profile),
@@ -54,13 +51,15 @@ export async function PATCH(request) {
         if (!parsed.success)
             throw new ApiError(400, "Please check your profile details.");
         const value = parsed.data;
-        const fullName = formatResidentName(value);
         const address = formatResidentAddress(value);
         const updatedAt = await withRlsContext(session, async (tx) => {
             const current = await tx.residentProfile.findUniqueOrThrow({
                 where: { userId: session.userId },
                 select: {
-                    fullNameEncrypted: true,
+                    firstNameEncrypted: true,
+                    middleNameEncrypted: true,
+                    lastNameEncrypted: true,
+                    suffixEncrypted: true,
                     dateOfBirthEncrypted: true,
                     streetAddressEncrypted: true,
                     purokSitioEncrypted: true,
@@ -70,7 +69,7 @@ export async function PATCH(request) {
                 },
             });
             const changedFields = [
-                ...(decrypt(current.fullNameEncrypted) !== fullName ? ["fullName"] : []),
+                ...(getResidentFullName(current) !== formatResidentName(value) ? ["fullName"] : []),
                 ...(decrypt(current.dateOfBirthEncrypted) !== value.dateOfBirth ? ["dateOfBirth"] : []),
                 ...(getResidentAddress(current) !== address ? ["address"] : []),
                 ...(decrypt(current.phoneEncrypted) !== value.phone ? ["phone"] : []),
@@ -80,7 +79,6 @@ export async function PATCH(request) {
             const profile = await tx.residentProfile.update({
                 where: { userId: session.userId },
                 data: {
-                    fullNameEncrypted: encrypt(fullName),
                     dateOfBirthEncrypted: encrypt(value.dateOfBirth),
                     streetAddressEncrypted: encrypt(value.street),
                     firstNameEncrypted: encrypt(value.firstName),

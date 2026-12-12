@@ -67,7 +67,12 @@ export function AdminResidentDetail({ residentId }) {
                 throw new Error(result.error ?? `This resident account could not be ${actionLabel}d.`);
             setResident((current) => current ? {
                 ...current,
-                account: { ...current.account, isActive: action === "approve", isRejected: action === "decline" },
+                account: {
+                    ...current.account,
+                    isActive: action === "approve",
+                    isRejected: action === "decline",
+                    reviewMessage: action === "approve" ? null : declineReason.trim(),
+                },
             } : current);
             setDecisionNotice(action === "approve" ? "Resident account approved. The resident can now sign in." : "Resident account declined. The account and profile have been retained.");
             setDeclineReason("");
@@ -108,6 +113,22 @@ export function AdminResidentDetail({ residentId }) {
           </div>
         </section>}
         {resident.account.isRejected && <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[10px] text-[#a14d3d]"><Check aria-hidden="true" size={13}/>This account was declined and is retained for audit purposes.</div>}
+        {resident.account.reviewMessage && <section className="card mb-4 p-4">
+          <h2 className="text-[13px] font-semibold text-[#394a40]">Review message</h2>
+          <p className="mt-2 whitespace-pre-wrap text-[11px] leading-5 text-[#58675d]">{resident.account.reviewMessage}</p>
+        </section>}
+        {resident.proofs?.length > 0 && <section className="card mb-4 p-4">
+          <h2 className="mb-3 text-[13px] font-semibold text-[#394a40]">Residency proof</h2>
+          <ul className="space-y-2">
+            {resident.proofs.map((proof) => <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f8faf7] px-3 py-2.5" key={proof.id}>
+              <span className="min-w-0 truncate text-[11px] text-[#46564b]">{proof.fileName}</span>
+              <span className="flex items-center gap-2 text-[9px] text-[#718078]">
+                <span>{proof.status === "CLEAN" ? "Scanned" : proof.status === "REJECTED" ? "Rejected" : "Processing"}</span>
+                {proof.status === "CLEAN" && <a className="font-semibold text-[#145b43] underline" href={`/api/v1/application-status/proofs/${proof.id}/download`} rel="noreferrer" target="_blank">Download</a>}
+              </span>
+            </li>)}
+          </ul>
+        </section>}
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#e5ebe4] bg-[#f7faf6] px-3 py-2.5 text-[10px] leading-5 text-[#6c7b70]">
           <LockKeyhole className="mt-0.5 shrink-0 text-[#63836e]" size={13}/>
           <p>Resident details are confidential. This profile access is recorded in the administration activity log.</p>

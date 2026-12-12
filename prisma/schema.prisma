@@ -37,21 +37,23 @@ enum UploadStatus {
 }
 
 model User {
-  id                      String            @id @default(uuid()) @db.Uuid
-  email                   String            @unique @db.VarChar(320)
+  id                      String                     @id @default(uuid()) @db.Uuid
+  email                   String                     @unique @db.VarChar(320)
   passwordHash            String
-  role                    UserRole          @default(RESIDENT)
-  isActive                Boolean           @default(true)
-  isRejected              Boolean           @default(false)
+  role                    UserRole                   @default(RESIDENT)
+  isActive                Boolean                    @default(true)
+  isRejected              Boolean                    @default(false)
+  reviewMessage           String?                    @db.VarChar(1000)
   privacyNoticeAcceptedAt DateTime?
-  privacyNoticeVersion    String?           @db.VarChar(40)
+  privacyNoticeVersion    String?                    @db.VarChar(40)
   profile                 ResidentProfile?
   staffProfile            StaffProfile?
+  applicationProofs       ResidentApplicationProof[]
   requests                DocumentRequest[]
-  decisions               DocumentRequest[] @relation("DocumentDecision")
-  auditEvents             AuditLog[]        @relation("AuditActor")
-  createdAt               DateTime          @default(now())
-  updatedAt               DateTime          @updatedAt
+  decisions               DocumentRequest[]          @relation("DocumentDecision")
+  auditEvents             AuditLog[]                 @relation("AuditActor")
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
 
   @@index([role, isActive])
 }
@@ -59,7 +61,6 @@ model User {
 model ResidentProfile {
   id                        String   @id @default(uuid()) @db.Uuid
   userId                    String   @unique @db.Uuid
-  fullNameEncrypted         String
   dateOfBirthEncrypted      String
   streetAddressEncrypted    String?
   phoneEncrypted            String
@@ -124,6 +125,20 @@ model SupportingDocument {
   request   DocumentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@index([requestId, status])
+}
+
+model ResidentApplicationProof {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  objectKey String       @unique
+  fileName  String       @db.VarChar(255)
+  mimeType  String       @db.VarChar(100)
+  sizeBytes Int
+  status    UploadStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
 }
 
 model IssuedDocument {

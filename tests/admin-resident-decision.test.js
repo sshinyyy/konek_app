@@ -54,7 +54,7 @@ describe("administrator resident account decisions", () => {
         expect(response.status).toBe(200);
         expect(mocks.updateResident).toHaveBeenCalledWith({
             where: { id: residentId, role: "RESIDENT", isActive: false, isRejected: false },
-            data: { isRejected: true },
+            data: { isRejected: true, reviewMessage: "Please submit a valid proof of residence." },
         });
         expect(mocks.createAudit).toHaveBeenCalledWith({
             data: {

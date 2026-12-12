@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiError, errorResponse } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
+import { getResidentFullName } from "@/lib/resident-name";
 import { withRlsContext } from "@/lib/rls";
 const pageSize = 50;
 export async function GET(request) {
@@ -45,7 +46,7 @@ export async function GET(request) {
                         isActive: true,
                         isRejected: true,
                         createdAt: true,
-                        profile: { select: { fullNameEncrypted: true, purokSitioEncrypted: true } },
+                        profile: { select: { firstNameEncrypted: true, middleNameEncrypted: true, lastNameEncrypted: true, suffixEncrypted: true, purokSitioEncrypted: true } },
                     },
                 });
                 if (!batch.length) {
@@ -75,7 +76,7 @@ export async function GET(request) {
                     isActive: resident.isActive,
                     isRejected: resident.isRejected,
                     createdAt: resident.createdAt,
-                    fullName: resident.profile ? decrypt(resident.profile.fullNameEncrypted) : "",
+                    fullName: resident.profile ? getResidentFullName(resident.profile) : "",
                     sitio: resident.residentSitio,
                 })),
                 nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null,

@@ -54,7 +54,7 @@ describe("POST /api/v1/auth/register", () => {
             auditLog: { create: mocks.createAudit },
         }));
     });
-    it("creates an inactive resident and returns pending approval without a session cookie", async () => {
+    it("creates an inactive resident and grants application-status access without a resident session", async () => {
         const response = await POST(registrationRequest(validRegistration));
         expect(response.status).toBe(201);
         await expect(response.json()).resolves.toMatchObject({
@@ -62,7 +62,9 @@ describe("POST /api/v1/auth/register", () => {
             role: "RESIDENT",
             pendingApproval: true,
         });
-        expect(response.headers.get("set-cookie")).toBeNull();
+        const cookies = response.headers.get("set-cookie");
+        expect(cookies).toContain("konekbrgy_application=");
+        expect(cookies).toContain("konekbrgy_session=;");
         expect(mocks.createUser).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({ role: "RESIDENT", isActive: false }),
         }));
@@ -71,8 +73,11 @@ describe("POST /api/v1/auth/register", () => {
                 streetAddressEncrypted: "encrypted:",
                 purokSitioEncrypted: "encrypted:Sitio Uno",
                 genderEncrypted: "encrypted:Female",
+                firstNameEncrypted: "encrypted:Jordan",
+                lastNameEncrypted: "encrypted:Resident",
             }),
         }));
+        expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("fullNameEncrypted");
         expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("houseNumberEncrypted");
         expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("addressEncrypted");
         expect(mocks.createProfile.mock.calls[0][0].data).not.toHaveProperty("sitio");

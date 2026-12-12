@@ -40,7 +40,7 @@ stagingDescribe("non-production PostgreSQL row-level security", () => {
                 await withRlsContext(session, (tx) => tx.residentProfile.create({
                     data: {
                         userId: session.userId,
-                        fullNameEncrypted: encrypt(`Synthetic Resident ${index}`),
+                        firstNameEncrypted: encrypt(`Synthetic Resident ${index}`),
                         dateOfBirthEncrypted: encrypt("1990-01-01"),
                         streetAddressEncrypted: encrypt(`Synthetic Address ${index}`),
                         phoneEncrypted: encrypt("0000000000"),

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Check, LoaderCircle, UserCheck, Users } from "lucide-react";
+import { Check, FileCheck2, LoaderCircle, UserCheck, Users } from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
 import styles from "./dashboard.module.css";
 const noop = () => {};
@@ -79,6 +79,15 @@ export function StaffResidentApprovals({ onCountChange = noop }) {
                 <p className="mt-0.5 truncate text-[10px] text-[#839087]">{resident.email}</p>
                 <p className="mt-0.5 truncate text-[10px] text-[#839087]">{resident.localAddress || resident.sitio || "Local address not provided"}</p>
                 <time className="mt-0.5 block text-[9px] text-[#9aa49d]" dateTime={resident.createdAt}>Registered {new Date(resident.createdAt).toLocaleDateString("en-PH", { dateStyle: "medium" })}</time>
+                {resident.proofs?.length > 0 && <ul className="mt-2 space-y-1.5">
+                  {resident.proofs.map((proof) => <li className="flex items-center gap-1.5 text-[9px] text-[#718078]" key={proof.id}>
+                    <FileCheck2 size={11}/>
+                    <span className="min-w-0 truncate">{proof.fileName}</span>
+                    {proof.status === "CLEAN"
+                        ? <a className="shrink-0 font-semibold text-[#145b43] underline" href={`/api/v1/application-status/proofs/${proof.id}/download`} rel="noreferrer" target="_blank">View</a>
+                        : <span className="shrink-0">{proof.status === "REJECTED" ? "Rejected" : "Scanning"}</span>}
+                  </li>)}
+                </ul>}
               </div>
               <button aria-busy={busyId === resident.id} className="button-primary min-h-[34px] shrink-0 px-3 text-[10px]" disabled={busyId !== null} onClick={() => {
                     if (window.confirm(`Approve ${resident.fullName || resident.email} to sign in?`))

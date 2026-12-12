@@ -38,7 +38,7 @@ export async function PATCH(request, context) {
 
             const declined = await tx.user.updateMany({
                 where: { id, role: UserRole.RESIDENT, isActive: false, isRejected: false },
-                data: { isRejected: true },
+                data: { isRejected: true, reviewMessage: parsed.data.reason },
             });
             if (declined.count !== 1)
                 throw new ApiError(409, "This resident account has already been reviewed.");
