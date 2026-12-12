@@ -1,33 +1,74 @@
 "use client";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, Check, Clock3, FileCheck2, LoaderCircle, ShieldAlert, Upload } from "lucide-react";
+import {
+    BadgeCheck,
+    Check,
+    CheckCircle2,
+    Clock3,
+    FileCheck2,
+    FileText,
+    LoaderCircle,
+    LockKeyhole,
+    ShieldAlert,
+    ShieldCheck,
+    Upload,
+} from "lucide-react";
 import { readJsonResponse } from "@/lib/client-response";
 import { getSupportingFileIssue, getSupportingFileMimeType } from "@/lib/supporting-file-validation";
 
 const statusDetails = {
     PENDING: {
-        title: "Application under review",
-        description: "Barangay staff are checking your resident information. You can upload optional proof of Banonong residency while you wait.",
+        title: "Your application is being reviewed",
+        description: "Barangay staff are checking your resident information. You can follow the progress here.",
         icon: Clock3,
-        tone: "amber",
+        label: "In review",
+        cardStyle: "border-[#eadfbd] from-white to-[#fffaf0]",
+        iconStyle: "bg-[#fbf2da] text-[#9a7431]",
+        badgeStyle: "bg-[#fff4d8] text-[#89672a]",
+        accentStyle: "bg-[#b88b3b]",
     },
     APPROVED: {
         title: "Your application is approved",
         description: "Your resident account is active. Sign in to access barangay services.",
         icon: BadgeCheck,
-        tone: "green",
+        label: "Approved",
+        cardStyle: "border-[#cfe1d1] from-white to-[#f2f8f1]",
+        iconStyle: "bg-[#e7f2e7] text-[#4c805a]",
+        badgeStyle: "bg-[#e8f3e8] text-[#477551]",
+        accentStyle: "bg-[#5a8b61]",
     },
     DECLINED: {
         title: "Your application was declined",
-        description: "Please review the staff message below or contact the barangay office for help.",
+        description: "Review the staff message below. Contact the barangay office if you need help.",
         icon: ShieldAlert,
-        tone: "red",
+        label: "Action needed",
+        cardStyle: "border-[#efd6d0] from-white to-[#fff6f4]",
+        iconStyle: "bg-[#fbe9e5] text-[#a14d3d]",
+        badgeStyle: "bg-[#fff0ec] text-[#a14d3d]",
+        accentStyle: "bg-[#aa5a49]",
     },
 };
 
+const reviewSteps = [
+    { title: "Submitted", detail: "Details received" },
+    { title: "Staff review", detail: "Checking your information" },
+    { title: "Decision", detail: "Application outcome" },
+];
+
 function formatDate(value) {
     return new Date(value).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+}
+
+function proofStatus(proof) {
+    if (proof.status === "CLEAN") {
+        return { label: "Security checked", style: "bg-[#e8f3ec] text-[#38704e]" };
+    }
+    if (proof.status === "REJECTED") {
+        return { label: "Could not be accepted", style: "bg-[#fff1ee] text-[#a14d3d]" };
+    }
+    return { label: "Checking file", style: "bg-[#fff5dd] text-[#896838]" };
 }
 
 export function ResidentApplicationStatus({ initialStatus }) {
@@ -38,6 +79,8 @@ export function ResidentApplicationStatus({ initialStatus }) {
     const [notice, setNotice] = useState("");
     const [proofs, setProofs] = useState([]);
     const [fileInputKey, setFileInputKey] = useState(0);
+    const [lastChecked, setLastChecked] = useState(null);
+    const reduceMotion = useReducedMotion();
 
     const refresh = useCallback(async () => {
         setLoading(true);
@@ -49,6 +92,7 @@ export function ResidentApplicationStatus({ initialStatus }) {
             }
             setApplication(result);
             setProofs(result.proofs ?? []);
+            setLastChecked(new Date());
             setError("");
         }
         catch (reason) {
@@ -126,55 +170,258 @@ export function ResidentApplicationStatus({ initialStatus }) {
     const status = statusDetails[application.status] ?? statusDetails.PENDING;
     const StatusIcon = status.icon;
     const activeProofCount = proofs.filter((proof) => proof.status !== "REJECTED").length;
-    return (<main className="min-h-screen bg-[#f6f8f5] px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto max-w-[680px]">
-        <Link className="mb-7 inline-flex items-center gap-2.5" href="/login">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#145b43] text-sm font-semibold text-white">k.</span>
-          <span className="text-[14px] font-semibold text-[#253a30]">konek<span className="font-normal">barangay</span></span>
-        </Link>
-        <p className="eyebrow">RESIDENT APPLICATION</p>
-        <h1 className="mt-2 text-[29px] font-semibold tracking-[-.035em] text-[#23362d]">Application status</h1>
-        <section aria-live="polite" className={`mt-5 rounded-2xl border p-5 sm:p-7 ${status.tone === "green" ? "border-[#cfe1d1] bg-[#eff7ef]" : status.tone === "red" ? "border-[#efd6d0] bg-[#fff6f4]" : "border-[#eadfbd] bg-[#fffaf0]"}`}>
-          <StatusIcon aria-hidden="true" className={`mx-auto ${status.tone === "green" ? "text-[#4c805a]" : status.tone === "red" ? "text-[#a14d3d]" : "text-[#9a7431]"}`} size={27}/>
-          <h2 className="mt-3 text-center text-[17px] font-semibold text-[#304238]">{status.title}</h2>
-          <p className="mx-auto mt-2 max-w-[470px] text-center text-[12px] leading-5 text-[#68766d]">{status.description}</p>
-          <p className="mt-4 text-center text-[10px] text-[#87928a]">Submitted {formatDate(application.createdAt)}</p>
-          {application.reviewMessage && <div className="mt-5 rounded-xl border border-[#e5ebe4] bg-white/80 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#718078]">Message from barangay staff</p>
-            <p className="mt-1.5 whitespace-pre-wrap text-[12px] leading-5 text-[#435248]">{application.reviewMessage}</p>
-          </div>}
-          {application.status === "APPROVED" && <Link className="button-primary mx-auto mt-5 w-fit" href="/login">Continue to sign in <Check size={14}/></Link>}
-        </section>
+    const completedStages = application.status === "PENDING" ? 1 : 3;
 
-        {application.status === "PENDING" && <section className="card mt-5 p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#eff4ef] text-[#60836e]"><FileCheck2 size={17}/></span>
+    return (<main className="relative min-h-screen overflow-hidden bg-[#f5f8f4] px-4 py-6 sm:px-6 sm:py-10">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-36 -top-32 h-80 w-80 rounded-full bg-[#dcebdd]/55 blur-3xl"/>
+        <div className="absolute -right-36 top-64 h-96 w-96 rounded-full bg-[#e8ead7]/55 blur-3xl"/>
+      </div>
+      <motion.div
+        animate={{ opacity: 1, y: 0 }}
+        className="relative mx-auto max-w-[860px]"
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        transition={{ duration: reduceMotion ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <header className="mb-9 flex items-center justify-between gap-4">
+          <Link className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-offset-4" href="/login">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#145b43] text-[16px] font-semibold text-white shadow-[0_6px_16px_rgba(20,91,67,0.18)]">k.</span>
+            <span className="text-[15px] font-semibold tracking-[-.02em] text-[#253a30]">konek<span className="font-normal text-[#66756b]">barangay</span></span>
+          </Link>
+          <span className="hidden items-center gap-2 rounded-full border border-[#e1e9e1] bg-white/80 px-3 py-1.5 text-[10px] font-medium text-[#718078] shadow-sm sm:inline-flex">
+            <ShieldCheck aria-hidden="true" className="text-[#56806a]" size={13}/>
+            BANONONG RESIDENT PORTAL
+          </span>
+        </header>
+
+        <div className="mb-6">
+          <p className="eyebrow">RESIDENT APPLICATION</p>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-[14px] font-semibold text-[#394a40]">Optional proof of Banonong residency</h2>
-              <p className="mt-1 text-[11px] leading-5 text-[#7d8981]">If staff need more information, upload a document that supports your local address. PDF, JPG, PNG, or WebP, up to 10 MB. Files are scanned before staff can view them.</p>
+              <h1 className="text-[30px] font-semibold tracking-[-.045em] text-[#23362d] sm:text-[34px]">Application status</h1>
+              <p className="mt-1.5 max-w-[570px] text-[13px] leading-6 text-[#748078]">Track your review and see updates from Barangay Banonong in one place.</p>
+            </div>
+            <span className={`mb-1 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold ${status.badgeStyle}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${status.accentStyle} ${application.status === "PENDING" && !reduceMotion ? "animate-pulse" : ""}`}/>
+              {status.label}
+            </span>
+          </div>
+        </div>
+
+        <motion.section
+          animate={{ opacity: 1, y: 0 }}
+          aria-live="polite"
+          className={`relative overflow-hidden rounded-[22px] border bg-gradient-to-br p-5 shadow-[0_16px_44px_rgba(28,58,40,0.06)] sm:p-7 ${status.cardStyle}`}
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          key={application.status}
+          transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className={`absolute inset-x-0 top-0 h-[3px] ${status.accentStyle}`}/>
+          <div className="flex items-start gap-4 sm:gap-5">
+            <motion.span
+              animate={application.status === "PENDING" && !reduceMotion ? { scale: [1, 1.045, 1] } : { scale: 1 }}
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${status.iconStyle} sm:h-[54px] sm:w-[54px]`}
+              transition={{ duration: 2.4, repeat: application.status === "PENDING" && !reduceMotion ? Infinity : 0, ease: "easeInOut" }}
+            >
+              <StatusIcon aria-hidden="true" size={23}/>
+            </motion.span>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <h2 className="text-[17px] font-semibold leading-6 tracking-[-.02em] text-[#304238] sm:text-[19px]">{status.title}</h2>
+              <p className="mt-1.5 max-w-[610px] text-[12px] leading-5 text-[#6f7d73]">{status.description}</p>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-[10px] text-[#849087]">
+                <Clock3 aria-hidden="true" size={12}/>
+                Submitted {formatDate(application.createdAt)}
+              </p>
             </div>
           </div>
-          <label className="button-secondary mt-4 min-h-[38px] w-fit cursor-pointer px-3 text-[10px]">
-            {busy ? <LoaderCircle className="animate-spin" size={14}/> : <Upload size={14}/>}
-            {busy ? "Uploading and scanning…" : "Choose proof file"}
-            <input key={fileInputKey} accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" disabled={busy || activeProofCount >= 5} onChange={(event) => void uploadProof(event)} type="file"/>
-          </label>
-          {activeProofCount >= 5 && <p className="mt-2 text-[10px] text-[#87928a]">You have reached the limit of five supporting files.</p>}
-          {proofs.length > 0 && <ul className="mt-4 space-y-2 border-t border-[#edf0ed] pt-3">
-            {proofs.map((proof) => <li className="flex items-center justify-between gap-3 rounded-lg bg-[#f8faf7] px-3 py-2.5" key={proof.id}>
-              <span className="min-w-0 truncate text-[11px] text-[#46564b]">{proof.fileName}</span>
-              <span className={`shrink-0 rounded px-2 py-1 text-[9px] font-semibold ${proof.status === "CLEAN" ? "bg-[#e8f3ec] text-[#38704e]" : proof.status === "REJECTED" ? "bg-[#fff1ee] text-[#a14d3d]" : "bg-[#fff1d9] text-[#896838]"}`}>{proof.status === "CLEAN" ? "Scanned" : proof.status === "REJECTED" ? "Rejected" : "Processing"}</span>
-            </li>)}
-          </ul>}
-        </section>}
 
-        {error && <p aria-live="polite" className="mt-4 rounded-lg border border-[#f0d5d0] bg-[#fff6f4] px-3 py-2.5 text-[11px] text-[#a14d3d]">{error}</p>}
-        {notice && <p aria-live="polite" className="mt-4 flex items-center gap-2 rounded-lg border border-[#d9e9db] bg-[#f0f7f0] px-3 py-2.5 text-[11px] text-[#3d754e]"><Check size={14}/>{notice}</p>}
-        <div className="mt-5 flex items-center justify-between gap-3">
-          <Link className="text-[11px] font-semibold text-[#145b43] underline" href="/login">Return to sign in</Link>
-          <button className="button-secondary min-h-[34px] px-3 text-[10px]" disabled={loading} onClick={() => void refresh()} type="button">{loading ? <LoaderCircle className="animate-spin" size={13}/> : <Clock3 size={13}/>} Refresh status</button>
+          <ol aria-label="Application review progress" className="mt-6 grid gap-2 border-t border-[#e9ede6] pt-5 sm:grid-cols-3 sm:gap-3">
+            {reviewSteps.map((step, index) => {
+                const complete = index < completedStages;
+                const declinedStep = application.status === "DECLINED" && index === 2;
+                const current = application.status === "PENDING" && index === 1;
+                const markerStyle = declinedStep
+                    ? "bg-[#fff0ec] text-[#a14d3d]"
+                    : complete
+                        ? "bg-[#e8f3e8] text-[#477551]"
+                        : current
+                            ? "bg-[#fff4d8] text-[#89672a]"
+                            : "bg-[#f0f3ef] text-[#9aa49c]";
+                return (<motion.li
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-3 rounded-xl px-2 py-2 sm:items-start sm:px-2.5"
+                  initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                  key={step.title}
+                  transition={{ delay: reduceMotion ? 0 : index * 0.055, duration: reduceMotion ? 0 : 0.2 }}
+                >
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${markerStyle}`}>
+                    {complete && !declinedStep ? <Check size={14}/> : index + 1}
+                  </span>
+                  <span>
+                    <span className={`block text-[10px] font-semibold ${complete || current ? "text-[#425449]" : "text-[#98a199]"}`}>{step.title}</span>
+                    <span className="mt-0.5 block text-[9px] leading-4 text-[#89948c]">
+                      {declinedStep ? "Review the staff message" : current ? "Your application is being checked" : step.detail}
+                    </span>
+                  </span>
+                </motion.li>);
+            })}
+          </ol>
+
+          <AnimatePresence initial={false}>
+            {application.reviewMessage && <motion.div
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              className="mt-3 overflow-hidden"
+              exit={reduceMotion ? undefined : { opacity: 0, height: 0, y: -4 }}
+              initial={reduceMotion ? false : { opacity: 0, height: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.22 }}
+            >
+              <div className="rounded-xl border border-[#e7e7dc] bg-white/80 p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[.1em] text-[#718078]">Message from barangay staff</p>
+                <p className="mt-1.5 whitespace-pre-wrap text-[12px] leading-5 text-[#435248]">{application.reviewMessage}</p>
+              </div>
+            </motion.div>}
+          </AnimatePresence>
+
+          {application.status === "APPROVED" && <Link className="button-primary mt-5 min-h-[40px] w-fit" href="/login">
+            Continue to sign in <CheckCircle2 size={15}/>
+          </Link>}
+        </motion.section>
+
+        <div className={`mt-4 grid gap-4 ${application.status === "PENDING" ? "md:grid-cols-[minmax(0,1fr)_250px]" : "md:grid-cols-2"}`}>
+          {application.status === "PENDING" ? <motion.section
+            animate={{ opacity: 1, y: 0 }}
+            aria-labelledby="proof-upload-title"
+            className="rounded-[20px] border border-[#e1e9e1] bg-white p-5 shadow-[0_8px_24px_rgba(28,58,40,0.035)] sm:p-6"
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+            transition={{ delay: reduceMotion ? 0 : 0.08, duration: reduceMotion ? 0 : 0.28 }}
+          >
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf4ee] text-[#57806a]"><FileCheck2 size={18}/></span>
+              <div>
+                <h2 className="text-[14px] font-semibold tracking-[-.01em] text-[#394a40]" id="proof-upload-title">Support your application</h2>
+                <p className="mt-1 text-[11px] leading-5 text-[#7d8981]">Upload optional proof of Banonong residency if it helps staff confirm your address.</p>
+              </div>
+            </div>
+
+            <motion.label
+              className={`mt-4 flex min-h-[74px] cursor-pointer items-center gap-3 rounded-xl border border-dashed px-3.5 py-3 transition-colors ${busy || activeProofCount >= 5 ? "border-[#e4e9e4] bg-[#fafbf9]" : "border-[#cbd9ce] bg-[#f8fbf8] hover:border-[#8eaa96] hover:bg-[#f3f8f3]"}`}
+              whileHover={reduceMotion || busy || activeProofCount >= 5 ? undefined : { y: -1 }}
+              whileTap={reduceMotion || busy || activeProofCount >= 5 ? undefined : { scale: 0.995 }}
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#60836e] shadow-sm">
+                {busy ? <LoaderCircle className="animate-spin" size={16}/> : <Upload size={16}/>}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold text-[#46564b]">{busy ? "Uploading and checking your file…" : activeProofCount >= 5 ? "Upload limit reached" : "Choose a supporting document"}</span>
+                <span className="mt-0.5 block text-[9px] leading-4 text-[#87928a]">PDF, JPG, PNG, or WebP · up to 10 MB</span>
+              </span>
+              <FileText aria-hidden="true" className="shrink-0 text-[#9aa69c]" size={16}/>
+              <input
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={busy || activeProofCount >= 5}
+                key={fileInputKey}
+                onChange={(event) => void uploadProof(event)}
+                type="file"
+              />
+            </motion.label>
+            <p className="mt-2 flex items-center gap-1.5 text-[9px] leading-4 text-[#8b968e]">
+              <LockKeyhole aria-hidden="true" size={11}/>
+              Files are scanned before barangay staff can view them.
+            </p>
+
+            {proofs.length > 0 && <div className="mt-4 border-t border-[#edf0ed] pt-3">
+              <p className="mb-2 text-[9px] font-semibold uppercase tracking-[.1em] text-[#8a958d]">Your uploaded documents</p>
+              <ul className="space-y-2">
+                <AnimatePresence initial={false}>
+                  {proofs.map((proof) => {
+                    const state = proofStatus(proof);
+                    return (<motion.li
+                      animate={{ opacity: 1, x: 0 }}
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[#f8faf7] px-3 py-2.5"
+                      exit={reduceMotion ? undefined : { opacity: 0, x: -8 }}
+                      initial={reduceMotion ? false : { opacity: 0, x: 8 }}
+                      key={proof.id}
+                      layout={!reduceMotion}
+                      transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                    >
+                      <span className="min-w-0 truncate text-[10px] font-medium text-[#46564b]">{proof.fileName}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-1 text-[8px] font-semibold ${state.style}`}>{state.label}</span>
+                    </motion.li>);
+                  })}
+                </AnimatePresence>
+              </ul>
+            </div>}
+          </motion.section> : <motion.section
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[20px] border border-[#e1e9e1] bg-white p-5 shadow-[0_8px_24px_rgba(28,58,40,0.035)] sm:p-6"
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+            transition={{ delay: reduceMotion ? 0 : 0.08, duration: reduceMotion ? 0 : 0.28 }}
+          >
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${status.iconStyle}`}><StatusIcon size={18}/></span>
+            <h2 className="mt-3 text-[14px] font-semibold text-[#394a40]">{application.status === "APPROVED" ? "You’re ready to sign in" : "Need help with your application?"}</h2>
+            <p className="mt-1.5 text-[11px] leading-5 text-[#7d8981]">{application.status === "APPROVED" ? "Use the email and password you registered with to continue to the resident portal." : "If you have questions about the review decision, contact the Barangay Banonong office."}</p>
+          </motion.section>}
+
+          <motion.aside
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[20px] border border-[#e1e9e1] bg-[#f9fbf8]/90 p-5 sm:p-6"
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+            transition={{ delay: reduceMotion ? 0 : 0.13, duration: reduceMotion ? 0 : 0.28 }}
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#718078]">What happens next?</p>
+            <p className="mt-2 text-[12px] font-semibold text-[#405247]">{application.status === "PENDING" ? "Staff will update your application here." : application.status === "APPROVED" ? "Your resident account is active." : "Your application decision is available above."}</p>
+            <p className="mt-1.5 text-[10px] leading-5 text-[#808c83]">
+              {application.status === "PENDING"
+                  ? "You can leave this page and return later. It checks for status updates automatically."
+                  : application.status === "APPROVED"
+                      ? "Return to this page any time to review your application outcome."
+                      : "Your application information is retained so staff can assist you."}
+            </p>
+            <div className="mt-4 flex items-center gap-2 border-t border-[#e8ede7] pt-3 text-[9px] text-[#89948c]">
+              <ShieldCheck aria-hidden="true" className="text-[#63836e]" size={13}/>
+              Your information stays protected.
+            </div>
+          </motion.aside>
         </div>
-        <p className="mt-6 text-center text-[10px] leading-5 text-[#9aa39d]">Status refreshes automatically. Contact the Barangay Banonong office if you need help.</p>
-      </div>
+
+        <AnimatePresence initial={false}>
+          {error && <motion.p
+            animate={{ opacity: 1, y: 0 }}
+            aria-live="polite"
+            className="mt-4 rounded-xl border border-[#f0d5d0] bg-[#fff6f4] px-4 py-3 text-[11px] text-[#a14d3d]"
+            exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+          >{error}</motion.p>}
+          {notice && <motion.p
+            animate={{ opacity: 1, y: 0 }}
+            aria-live="polite"
+            className="mt-4 flex items-center gap-2 rounded-xl border border-[#d9e9db] bg-[#f0f7f0] px-4 py-3 text-[11px] text-[#3d754e]"
+            exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+          ><Check size={14}/>{notice}</motion.p>}
+        </AnimatePresence>
+
+        <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e4ebe4] pt-4">
+          <Link className="text-[11px] font-semibold text-[#145b43] underline decoration-[#a8c3ae] underline-offset-4 hover:text-[#0b4032]" href="/login">Return to sign in</Link>
+          <div className="flex items-center gap-3">
+            <span aria-live="polite" className="hidden text-[9px] text-[#9aa39d] sm:inline">
+              {lastChecked ? `Checked ${lastChecked.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}` : "Updates automatically"}
+            </span>
+            <motion.button
+              aria-busy={loading}
+              className="button-secondary min-h-[36px] px-3 text-[10px]"
+              disabled={loading}
+              onClick={() => void refresh()}
+              type="button"
+              whileHover={reduceMotion || loading ? undefined : { y: -1 }}
+              whileTap={reduceMotion || loading ? undefined : { scale: 0.98 }}
+            >
+              {loading ? <LoaderCircle className="animate-spin" size={13}/> : <Clock3 size={13}/>}
+              Refresh status
+            </motion.button>
+          </div>
+        </footer>
+      </motion.div>
     </main>);
 }

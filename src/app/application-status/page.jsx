@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getResidentApplicationAccess, getResidentApplicationStatus } from "@/lib/resident-application";
 import { ResidentApplicationStatus } from "@/components/resident-application-status";
