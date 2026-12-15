@@ -15,7 +15,8 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/rls", () => ({ withRlsContext: mocks.withRlsContext }));
 vi.mock("@/lib/crypto", () => ({ decrypt: mocks.decrypt }));
-import { PATCH } from "@/app/api/v1/staff/residents/[id]/activation/route";
+import { PATCH as activateResident } from "@/app/api/v1/staff/residents/[id]/activation/route";
+import { PATCH as declineResident } from "@/app/api/v1/staff/residents/[id]/decision/route";
 import { GET } from "@/app/api/v1/staff/residents/route";
 const residentId = "00000000-0000-4000-8000-000000000001";
 describe("staff resident account approvals", () => {
@@ -38,6 +39,12 @@ describe("staff resident account approvals", () => {
                     streetAddressEncrypted: "encrypted:street",
                     purokSitioEncrypted: "encrypted:Sitio Uno",
                 },
+                applicationProofs: [{
+                    id: "proof-1",
+                    fileName: "proof-of-residence.pdf",
+                    status: "CLEAN",
+                    createdAt: new Date("2026-11-02T10:00:00.000Z"),
+                }],
             }]);
             mocks.countPendingResidents.mockResolvedValue(1);
         mocks.findResident.mockResolvedValue({ isActive: false, isRejected: false });
@@ -64,13 +71,18 @@ describe("staff resident account approvals", () => {
             fullName: "decrypted:resident-name",
             localAddress: "street, Sitio Uno",
             sitio: "Sitio Uno",
+            proofs: [{
+                id: "proof-1",
+                fileName: "proof-of-residence.pdf",
+                status: "CLEAN",
+            }],
         });
         expect(mocks.findResidents).toHaveBeenCalledWith(expect.objectContaining({
             where: { role: "RESIDENT", isActive: false, isRejected: false },
         }));
     });
     it("activates only a pending resident and audits the staff approval", async () => {
-        const response = await PATCH(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
+        const response = await activateResident(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
             method: "PATCH",
             headers: { Origin: "https://barangay.example.test" },
         }), { params: Promise.resolve({ id: residentId }) });
@@ -91,7 +103,7 @@ describe("staff resident account approvals", () => {
     });
     it("does not activate an already active account", async () => {
         mocks.findResident.mockResolvedValue({ isActive: true, isRejected: false });
-        const response = await PATCH(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
+        const response = await activateResident(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
             method: "PATCH",
             headers: { Origin: "https://barangay.example.test" },
         }), { params: Promise.resolve({ id: residentId }) });
@@ -105,7 +117,7 @@ describe("staff resident account approvals", () => {
             email: "admin@example.test",
             role: "ADMIN",
         });
-        const response = await PATCH(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
+        const response = await activateResident(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
             method: "PATCH",
             headers: { Origin: "https://barangay.example.test" },
         }), { params: Promise.resolve({ id: residentId }) });
@@ -114,9 +126,27 @@ describe("staff resident account approvals", () => {
             data: expect.objectContaining({ actorId: "admin-id", action: "RESIDENT_ACCOUNT_APPROVED" }),
         }));
     });
+    it("allows staff to decline a pending resident with a reason", async () => {
+        const response = await declineResident(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/decision`, {
+            method: "PATCH",
+            headers: {
+                Origin: "https://barangay.example.test",
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ action: "decline", reason: "Please submit valid proof of residence." }),
+        }), { params: Promise.resolve({ id: residentId }) });
+        expect(response.status).toBe(200);
+        expect(mocks.updateResidents).toHaveBeenCalledWith({
+            where: { id: residentId, role: "RESIDENT", isActive: false, isRejected: false },
+            data: { isRejected: true, reviewMessage: "Please submit valid proof of residence." },
+        });
+        expect(mocks.createAudit).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({ actorId: "staff-id", action: "RESIDENT_ACCOUNT_DECLINED" }),
+        }));
+    });
     it("does not activate an account that has already been declined", async () => {
         mocks.findResident.mockResolvedValue({ isActive: false, isRejected: true });
-        const response = await PATCH(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
+        const response = await activateResident(new Request(`https://barangay.example.test/api/v1/staff/residents/${residentId}/activation`, {
             method: "PATCH",
             headers: { Origin: "https://barangay.example.test" },
         }), { params: Promise.resolve({ id: residentId }) });

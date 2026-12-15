@@ -2,6 +2,7 @@ import { ApiError, assertSameOrigin, errorResponse } from "@/lib/api";
 import { getResidentApplicationAccess, getResidentApplicationStatus } from "@/lib/resident-application";
 import { fileExtensionForMime, validateStoredUpload } from "@/lib/file-safety";
 import { scanForMalware } from "@/lib/malware-scan";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { withRlsContext } from "@/lib/rls";
 import { deleteObject, uploadObject } from "@/lib/storage";
 
@@ -28,6 +29,10 @@ export async function POST(request, context) {
         }
         if (getResidentApplicationStatus(access.account) !== "PENDING") {
             throw new ApiError(409, "Your application is no longer pending.");
+        }
+        const limited = await rateLimitResponse(request, "upload", access.account.id);
+        if (limited) {
+            return limited;
         }
         const { id } = await context.params;
         const proof = await withRlsContext(access.session, (tx) => tx.residentApplicationProof.findFirst({

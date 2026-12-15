@@ -1,7 +1,7 @@
 import { UserRole } from "@prisma/client";
 import { z } from "zod";
 import { ApiError, assertSameOrigin, errorResponse, readJson } from "@/lib/api";
-import { getSession } from "@/lib/auth";
+import { getSession, isStaff } from "@/lib/auth";
 import { withRlsContext } from "@/lib/rls";
 
 const schema = z.object({
@@ -15,8 +15,8 @@ export async function PATCH(request, context) {
         const session = await getSession();
         if (!session)
             throw new ApiError(401, "Authentication required.");
-        if (session.role !== UserRole.ADMIN)
-            throw new ApiError(403, "System administrator access required.");
+        if (!isStaff(session))
+            throw new ApiError(403, "Staff access required.");
         const { id } = await context.params;
         if (!z.uuid().safeParse(id).success)
             throw new ApiError(400, "The resident ID is invalid.");

@@ -68,13 +68,21 @@ function proofStatus(proof) {
     if (proof.status === "REJECTED") {
         return { label: "Could not be accepted", style: "bg-[#fff1ee] text-[#a14d3d]" };
     }
+    if (proof.status === "PENDING" && Date.now() - new Date(proof.createdAt).getTime() >= 120_000) {
+        return { label: "Check may be stalled", style: "bg-[#fff1ee] text-[#a14d3d]" };
+    }
     return { label: "Checking file", style: "bg-[#fff5dd] text-[#896838]" };
+}
+
+function canRetryProofCheck(proof) {
+    return proof.status === "PENDING" && Date.now() - new Date(proof.createdAt).getTime() >= 120_000;
 }
 
 export function ResidentApplicationStatus({ initialStatus }) {
     const [application, setApplication] = useState(initialStatus);
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [retryingProofId, setRetryingProofId] = useState(null);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
     const [proofs, setProofs] = useState([]);
@@ -164,6 +172,31 @@ export function ResidentApplicationStatus({ initialStatus }) {
         }
         finally {
             setBusy(false);
+        }
+    }
+
+    async function retryProofCheck(proof) {
+        setRetryingProofId(proof.id);
+        setError("");
+        setNotice("");
+        let retryError = "";
+        try {
+            const response = await fetch(`/api/v1/application-status/proofs/${proof.id}/complete`, { method: "POST" });
+            const result = await readJsonResponse(response, "The proof file could not be checked.");
+            if (!response.ok) {
+                throw new Error(result.error ?? "The proof file could not be checked.");
+            }
+            setNotice("The security check completed.");
+        }
+        catch (reason) {
+            retryError = reason instanceof Error ? reason.message : "The proof file could not be checked.";
+        }
+        finally {
+            setRetryingProofId(null);
+            await refresh();
+            if (retryError) {
+                setError(retryError);
+            }
         }
     }
 
@@ -336,6 +369,7 @@ export function ResidentApplicationStatus({ initialStatus }) {
                 <AnimatePresence initial={false}>
                   {proofs.map((proof) => {
                     const state = proofStatus(proof);
+                    const retryAvailable = canRetryProofCheck(proof);
                     return (<motion.li
                       animate={{ opacity: 1, x: 0 }}
                       className="flex items-center justify-between gap-3 rounded-lg bg-[#f8faf7] px-3 py-2.5"
@@ -346,7 +380,12 @@ export function ResidentApplicationStatus({ initialStatus }) {
                       transition={{ duration: reduceMotion ? 0 : 0.18 }}
                     >
                       <span className="min-w-0 truncate text-[10px] font-medium text-[#46564b]">{proof.fileName}</span>
-                      <span className={`shrink-0 rounded-full px-2 py-1 text-[8px] font-semibold ${state.style}`}>{state.label}</span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className={`rounded-full px-2 py-1 text-[8px] font-semibold ${state.style}`}>{state.label}</span>
+                        {retryAvailable && <button className="font-semibold text-[#145b43] underline disabled:opacity-50" disabled={retryingProofId !== null} onClick={() => void retryProofCheck(proof)} type="button">
+                          {retryingProofId === proof.id ? "Retrying…" : "Retry security check"}
+                        </button>}
+                      </span>
                     </motion.li>);
                   })}
                 </AnimatePresence>

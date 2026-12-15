@@ -118,13 +118,14 @@ export function AdminResidentDetail({ residentId }) {
           <p className="mt-2 whitespace-pre-wrap text-[11px] leading-5 text-[#58675d]">{resident.account.reviewMessage}</p>
         </section>}
         {resident.proofs?.length > 0 && <section className="card mb-4 p-4">
-          <h2 className="mb-3 text-[13px] font-semibold text-[#394a40]">Residency proof</h2>
+          <h2 className="mb-1 text-[13px] font-semibold text-[#394a40]">Supporting residency documents</h2>
+          <p className="mb-3 text-[10px] text-[#7d8981]">Open clean, security-scanned files to review the applicant&apos;s proof of residence.</p>
           <ul className="space-y-2">
             {resident.proofs.map((proof) => <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f8faf7] px-3 py-2.5" key={proof.id}>
               <span className="min-w-0 truncate text-[11px] text-[#46564b]">{proof.fileName}</span>
               <span className="flex items-center gap-2 text-[9px] text-[#718078]">
                 <span>{proof.status === "CLEAN" ? "Scanned" : proof.status === "REJECTED" ? "Rejected" : "Processing"}</span>
-                {proof.status === "CLEAN" && <a className="font-semibold text-[#145b43] underline" href={`/api/v1/application-status/proofs/${proof.id}/download`} rel="noreferrer" target="_blank">Download</a>}
+                {proof.status === "CLEAN" && <a className="font-semibold text-[#145b43] underline" href={`/api/v1/application-status/proofs/${proof.id}/download`} rel="noreferrer" target="_blank">View / download</a>}
               </span>
             </li>)}
           </ul>

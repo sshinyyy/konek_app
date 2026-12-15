@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
     createAudit: vi.fn(),
 }));
 
-vi.mock("@/lib/auth", () => ({ getSession: mocks.getSession }));
+vi.mock("@/lib/auth", () => ({
+    getSession: mocks.getSession,
+    isStaff: (session) => session?.role === "STAFF" || session?.role === "ADMIN",
+}));
 vi.mock("@/lib/rls", () => ({ withRlsContext: mocks.withRlsContext }));
 
 import { PATCH } from "@/app/api/v1/admin/residents/[id]/decision/route";
@@ -80,11 +83,11 @@ describe("administrator resident account decisions", () => {
         expect(mocks.updateResident).not.toHaveBeenCalled();
     });
 
-    it("prevents non-administrators from declining accounts", async () => {
+    it("prevents residents from declining accounts", async () => {
         mocks.getSession.mockResolvedValue({
-            userId: "staff-id",
-            email: "staff@example.test",
-            role: "STAFF",
+            userId: "resident-id",
+            email: "resident@example.test",
+            role: "RESIDENT",
         });
         const response = await PATCH(request({ action: "decline", reason: "Not eligible." }), {
             params: Promise.resolve({ id: residentId }),
