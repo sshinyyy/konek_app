@@ -274,7 +274,7 @@ export function ResidentDashboard({ fullName, today, section = "overview", initi
                 });
             }} type="file"/>
               </span>
-              <span className="mt-2 block rounded-md border border-[#dce8dc] bg-[#f6faf5] px-3 py-2 text-[10px] font-normal leading-4 text-[#587362]">Files are checked for type, size, and malware before staff can access them. Upload completion may take a few seconds while the security scan runs.</span>
+              <span className="mt-2 block rounded-md border border-[#dce8dc] bg-[#f6faf5] px-3 py-2 text-[10px] font-normal leading-4 text-[#587362]">PDF, JPG, PNG, and WebP files are checked for type and size, but are not malware-scanned.</span>
             </label>
             {files.length > 0 && <ul aria-label="Selected supporting documents" className="space-y-1.5">
               {files.map((file, index) => <li className="flex items-center gap-2 rounded-md border border-[#edf0ed] bg-white px-3 py-2 text-[11px] text-[#58675d]" key={`${file.name}:${file.size}:${file.lastModified}`}>

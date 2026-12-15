@@ -1,7 +1,6 @@
 import { ApiError, assertSameOrigin, errorResponse } from "@/lib/api";
 import { getResidentApplicationAccess, getResidentApplicationStatus } from "@/lib/resident-application";
 import { fileExtensionForMime, validateStoredUpload } from "@/lib/file-safety";
-import { scanForMalware } from "@/lib/malware-scan";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { withRlsContext } from "@/lib/rls";
 import { deleteObject, uploadObject } from "@/lib/storage";
@@ -41,7 +40,7 @@ export async function POST(request, context) {
         if (!proof) {
             throw new ApiError(404, "Uploaded proof not found.");
         }
-        if (proof.status === "CLEAN") {
+        if (["CLEAN", "COMPLETE"].includes(proof.status)) {
             return Response.json({ ok: true });
         }
         if (proof.status === "REJECTED") {
@@ -57,17 +56,12 @@ export async function POST(request, context) {
             }
             throw error;
         }
-        const scanResult = await scanForMalware(bytes);
-        if (scanResult === "INFECTED") {
-            await rejectProof(proof, access.session);
-            throw new ApiError(422, "The uploaded file did not pass the security scan.");
-        }
         const extension = fileExtensionForMime(proof.mimeType);
         const storedObjectKey = `resident-applications/${access.account.id}/${proof.id}.${extension}`;
         await uploadObject(storedObjectKey, bytes, proof.mimeType);
         await withRlsContext(access.session, (tx) => tx.residentApplicationProof.update({
             where: { id: proof.id },
-            data: { objectKey: storedObjectKey, status: "CLEAN" },
+            data: { objectKey: storedObjectKey, status: "COMPLETE" },
         }));
         let cleanupPending = false;
         try {

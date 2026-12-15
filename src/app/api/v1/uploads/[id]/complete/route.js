@@ -1,7 +1,6 @@
 import { ApiError, assertSameOrigin, errorResponse } from "@/lib/api";
 import { getSession } from "@/lib/auth";
 import { fileExtensionForMime, validateStoredUpload } from "@/lib/file-safety";
-import { scanForMalware } from "@/lib/malware-scan";
 import { withRlsContext } from "@/lib/rls";
 import { deleteObject, uploadObject } from "@/lib/storage";
 async function rejectUpload(id, objectKey, session) {
@@ -48,21 +47,14 @@ export async function POST(request, context) {
             }
             throw error;
         }
-        const scanResult = await scanForMalware(bytes);
-        if (scanResult === "INFECTED") {
-            await rejectUpload(file.id, file.objectKey, session);
-            throw new ApiError(422, "The uploaded file did not pass the security scan.");
-        }
-        if (file.status === "COMPLETE") {
-            await withRlsContext(session, (tx) => tx.supportingDocument.update({ where: { id: file.id }, data: { status: "CLEAN" } }));
+        if (file.status === "COMPLETE")
             return Response.json({ ok: true });
-        }
         const extension = fileExtensionForMime(file.mimeType);
         const storedObjectKey = `requirements/${session.userId}/${file.id}.${extension}`;
         await uploadObject(storedObjectKey, bytes, file.mimeType);
         await withRlsContext(session, (tx) => tx.supportingDocument.update({
             where: { id: file.id },
-            data: { objectKey: storedObjectKey, status: "CLEAN" },
+            data: { objectKey: storedObjectKey, status: "COMPLETE" },
         }));
         let cleanupPending = false;
         try {

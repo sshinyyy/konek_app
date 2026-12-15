@@ -122,9 +122,9 @@ export function StaffResidentApprovals({ onCountChange = noop }) {
                   {resident.proofs.map((proof) => <li className="flex items-center gap-1.5 text-[9px] text-[#718078]" key={proof.id}>
                     <FileCheck2 size={11}/>
                     <span className="min-w-0 truncate">{proof.fileName}</span>
-                    {proof.status === "CLEAN"
+                    {["CLEAN", "COMPLETE"].includes(proof.status)
                         ? <a className="shrink-0 font-semibold text-[#145b43] underline" href={`/api/v1/application-status/proofs/${proof.id}/download`} rel="noreferrer" target="_blank">View document</a>
-                        : <span className="shrink-0">{proof.status === "REJECTED" ? "Rejected by security scan" : "Security scan in progress"}</span>}
+                        : <span className="shrink-0">{proof.status === "REJECTED" ? "Invalid file" : "Upload processing"}</span>}
                   </li>)}
                 </ul> : <p className="mt-1 text-[9px] text-[#839087]">No supporting documents submitted.</p>}
               </div>

@@ -16,7 +16,7 @@ export async function GET(_request, context) {
         const { id } = await context.params;
         const proof = await withRlsContext(session, async (tx) => {
             const found = await tx.residentApplicationProof.findUnique({ where: { id } });
-            if (!found || found.status !== "CLEAN") {
+            if (!found || !["CLEAN", "COMPLETE"].includes(found.status)) {
                 throw new ApiError(404, "Proof file not found.");
             }
             return found;

@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
     findProof: vi.fn(),
     updateProof: vi.fn(),
     validateStoredUpload: vi.fn(),
-    scanForMalware: vi.fn(),
     rateLimitResponse: vi.fn(),
     uploadObject: vi.fn(),
     deleteObject: vi.fn(),
@@ -22,7 +21,6 @@ vi.mock("@/lib/file-safety", () => ({
     fileExtensionForMime: () => "png",
     validateStoredUpload: mocks.validateStoredUpload,
 }));
-vi.mock("@/lib/malware-scan", () => ({ scanForMalware: mocks.scanForMalware }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimitResponse: mocks.rateLimitResponse }));
 vi.mock("@/lib/storage", () => ({
     deleteObject: mocks.deleteObject,
@@ -64,15 +62,13 @@ describe("POST /api/v1/application-status/proofs/:id/complete", () => {
             },
         }));
         mocks.validateStoredUpload.mockResolvedValue(Buffer.from("synthetic image content"));
-        mocks.scanForMalware.mockResolvedValue("CLEAN");
         mocks.rateLimitResponse.mockResolvedValue(null);
     });
 
-    it("promotes a clean proof and removes its quarantine object", async () => {
+    it("promotes a validated proof and removes its quarantine object", async () => {
         const response = await POST(request(), { params: Promise.resolve({ id: proof.id }) });
 
         expect(response.status).toBe(200);
-        expect(mocks.scanForMalware).toHaveBeenCalledOnce();
         expect(mocks.uploadObject).toHaveBeenCalledWith(
             `resident-applications/${proof.userId}/${proof.id}.png`,
             expect.any(Uint8Array),
@@ -82,14 +78,14 @@ describe("POST /api/v1/application-status/proofs/:id/complete", () => {
             where: { id: proof.id },
             data: {
                 objectKey: `resident-applications/${proof.userId}/${proof.id}.png`,
-                status: "CLEAN",
+                status: "COMPLETE",
             },
         });
         expect(mocks.deleteObject).toHaveBeenCalledWith(proof.objectKey);
     });
 
-    it("leaves a proof quarantined and retryable when scanning fails", async () => {
-        mocks.scanForMalware.mockRejectedValue(new ApiError(503, "Malware scanning is temporarily unavailable."));
+    it("leaves a proof quarantined and retryable when stored-file validation fails", async () => {
+        mocks.validateStoredUpload.mockRejectedValue(new ApiError(503, "Storage validation is temporarily unavailable."));
 
         const response = await POST(request(), { params: Promise.resolve({ id: proof.id }) });
 
@@ -99,8 +95,8 @@ describe("POST /api/v1/application-status/proofs/:id/complete", () => {
         expect(mocks.deleteObject).not.toHaveBeenCalled();
     });
 
-    it("rejects and deletes a malware-positive proof", async () => {
-        mocks.scanForMalware.mockResolvedValue("INFECTED");
+    it("rejects and deletes a proof with invalid metadata or signature", async () => {
+        mocks.validateStoredUpload.mockRejectedValue(new ApiError(422, "Invalid file."));
 
         const response = await POST(request(), { params: Promise.resolve({ id: proof.id }) });
 

@@ -62,16 +62,19 @@ function formatDate(value) {
 }
 
 function proofStatus(proof) {
+    if (proof.status === "COMPLETE") {
+        return { label: "Uploaded · not malware-scanned", style: "bg-[#fff5dd] text-[#896838]" };
+    }
     if (proof.status === "CLEAN") {
-        return { label: "Security checked", style: "bg-[#e8f3ec] text-[#38704e]" };
+        return { label: "Previously security-scanned", style: "bg-[#e8f3ec] text-[#38704e]" };
     }
     if (proof.status === "REJECTED") {
-        return { label: "Could not be accepted", style: "bg-[#fff1ee] text-[#a14d3d]" };
+        return { label: "Invalid file", style: "bg-[#fff1ee] text-[#a14d3d]" };
     }
     if (proof.status === "PENDING" && Date.now() - new Date(proof.createdAt).getTime() >= 120_000) {
-        return { label: "Check may be stalled", style: "bg-[#fff1ee] text-[#a14d3d]" };
+        return { label: "Upload may be unfinished", style: "bg-[#fff1ee] text-[#a14d3d]" };
     }
-    return { label: "Checking file", style: "bg-[#fff5dd] text-[#896838]" };
+    return { label: "Finishing upload", style: "bg-[#fff5dd] text-[#896838]" };
 }
 
 function canRetryProofCheck(proof) {
@@ -345,7 +348,7 @@ export function ResidentApplicationStatus({ initialStatus }) {
                 {busy ? <LoaderCircle className="animate-spin" size={16}/> : <Upload size={16}/>}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-semibold text-[#46564b]">{busy ? "Uploading and checking your file…" : activeProofCount >= 5 ? "Upload limit reached" : "Choose a supporting document"}</span>
+                <span className="block text-[11px] font-semibold text-[#46564b]">{busy ? "Uploading your file…" : activeProofCount >= 5 ? "Upload limit reached" : "Choose a supporting document"}</span>
                 <span className="mt-0.5 block text-[9px] leading-4 text-[#87928a]">PDF, JPG, PNG, or WebP · up to 10 MB</span>
               </span>
               <FileText aria-hidden="true" className="shrink-0 text-[#9aa69c]" size={16}/>
@@ -360,7 +363,7 @@ export function ResidentApplicationStatus({ initialStatus }) {
             </motion.label>
             <p className="mt-2 flex items-center gap-1.5 text-[9px] leading-4 text-[#8b968e]">
               <LockKeyhole aria-hidden="true" size={11}/>
-              Files are scanned before barangay staff can view them.
+              File type and size are checked; files are not malware-scanned. Upload documents you trust.
             </p>
 
             {proofs.length > 0 && <div className="mt-4 border-t border-[#edf0ed] pt-3">
@@ -383,7 +386,7 @@ export function ResidentApplicationStatus({ initialStatus }) {
                       <span className="flex shrink-0 items-center gap-2">
                         <span className={`rounded-full px-2 py-1 text-[8px] font-semibold ${state.style}`}>{state.label}</span>
                         {retryAvailable && <button className="font-semibold text-[#145b43] underline disabled:opacity-50" disabled={retryingProofId !== null} onClick={() => void retryProofCheck(proof)} type="button">
-                          {retryingProofId === proof.id ? "Retrying…" : "Retry security check"}
+                          {retryingProofId === proof.id ? "Retrying…" : "Retry upload"}
                         </button>}
                       </span>
                     </motion.li>);

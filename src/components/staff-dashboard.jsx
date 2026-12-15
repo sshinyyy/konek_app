@@ -274,8 +274,13 @@ export function StaffDashboard({ initialProfile, section = "dashboard", initialP
               <div>
                 <p className="mb-2 text-[10px] font-semibold text-[#68756d]">Supporting requirements</p>
                 {selected.uploads.length === 0 ? <p className="text-[10px] text-[#9aa49d]">No files attached.</p> : <>
-                  <p className="mb-2 rounded-md border border-[#dce8dc] bg-[#f6faf5] px-2.5 py-2 text-[9px] leading-4 text-[#587362]">Files must pass the configured malware scan before they can be opened.</p>
-                  <div className="space-y-1.5">{selected.uploads.map((file) => <a aria-disabled={file.status !== "CLEAN"} className={`flex items-center justify-between rounded-md border border-[#edf0ed] px-2.5 py-2 text-[10px] text-[#58675d] ${file.status === "CLEAN" ? "hover:bg-[#f8faf7]" : "pointer-events-none opacity-60"}`} href={file.status === "CLEAN" ? `/api/v1/uploads/${file.id}/download` : undefined} key={file.id}><span className="min-w-0 truncate">{file.fileName}<span className={`ml-2 rounded px-1 py-0.5 text-[8px] font-semibold ${file.status === "CLEAN" ? "bg-[#e8f3ec] text-[#38704e]" : "bg-[#fff1d9] text-[#896838]"}`}>{file.status === "CLEAN" ? "SCANNED" : "NOT AVAILABLE"}</span></span><ArrowDownToLine className="ml-2 shrink-0 text-[#789181]" size={13}/></a>)}</div>
+                  <p className="mb-2 rounded-md border border-[#f1e4c4] bg-[#fffaf0] px-2.5 py-2 text-[9px] leading-4 text-[#795f2e]">Uploads are type- and size-checked but not malware-scanned. Open only expected documents.</p>
+                  <div className="space-y-1.5">{selected.uploads.map((file) => {
+                    const available = ["CLEAN", "COMPLETE"].includes(file.status);
+                    const badgeStyle = file.status === "CLEAN" ? "bg-[#e8f3ec] text-[#38704e]" : "bg-[#fff1d9] text-[#896838]";
+                    const badgeText = file.status === "CLEAN" ? "SCANNED" : available ? "NOT SCANNED" : "NOT AVAILABLE";
+                    return <a aria-disabled={!available} className={`flex items-center justify-between rounded-md border border-[#edf0ed] px-2.5 py-2 text-[10px] text-[#58675d] ${available ? "hover:bg-[#f8faf7]" : "pointer-events-none opacity-60"}`} href={available ? `/api/v1/uploads/${file.id}/download` : undefined} key={file.id}><span className="min-w-0 truncate">{file.fileName}<span className={`ml-2 rounded px-1 py-0.5 text-[8px] font-semibold ${badgeStyle}`}>{badgeText}</span></span><ArrowDownToLine className="ml-2 shrink-0 text-[#789181]" size={13}/></a>;
+                  })}</div>
                 </>}
               </div>
               {selected.remarks && <div className="rounded-lg bg-[#fff8ed] p-3 text-[10px] text-[#896838]">Staff remarks: {selected.remarks}</div>}
