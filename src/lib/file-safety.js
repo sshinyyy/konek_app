@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/api";
+import { MAX_SUPPORTING_FILE_BYTES } from "@/lib/supporting-file-constraints.mjs";
 import { downloadObject, getObjectMetadata } from "@/lib/storage";
-export const MAX_SUPPORTING_FILE_BYTES = 10 * 1024 * 1024;
+export { MAX_SUPPORTING_FILE_BYTES } from "@/lib/supporting-file-constraints.mjs";
 export function fileExtensionForMime(mimeType) {
     switch (mimeType) {
         case "application/pdf":

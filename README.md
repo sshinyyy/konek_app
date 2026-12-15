@@ -53,7 +53,7 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 - Every protected server request rechecks that the account is active and that its stored role still matches the session, so disabling an account or changing its role invalidates the old session on its next server request. The Next.js Proxy performs only an optimistic token check; authorization is enforced again by server pages and API handlers.
 - Mutating routes validate payloads, check same-origin requests, and enforce ownership/role checks. Private S3 objects use short-lived presigned URLs; uploads are size/type constrained and marked complete only after checking the stored object.
 - Resident profile updates and administrator access to individual resident profiles are recorded in the administrative activity log. Resident profile details are only returned by admin-authorized endpoints and are not cached.
-- Supporting uploads are written first to the private `quarantine/` prefix and checked against actual file signatures and size/type metadata. They are streamed to a private ClamAV daemon using `INSTREAM`; only clean files are copied to `requirements/` and marked `CLEAN`. Infected files are rejected and deleted. Scanning fails closed: if the scanner is unavailable or unconfigured, upload completion and access to legacy unscanned files return an error rather than exposing the file. Configure `CLAMAV_HOST`, `CLAMAV_PORT`, and `CLAMAV_TIMEOUT_MS`; do not expose the daemon to the public internet. Configure a private-bucket lifecycle rule to remove abandoned objects in `quarantine/`.
+- Supporting uploads are written first to the private `quarantine/` prefix and checked against actual file signatures and size/type metadata. They are streamed to a private ClamAV daemon using `INSTREAM`; only clean files are copied to `requirements/` and marked `CLEAN`. Infected files are rejected and deleted. Scanning fails closed: if the scanner is unavailable or unconfigured, upload completion and access to legacy unscanned files return an error rather than exposing the file. Local development can connect directly with `CLAMAV_HOST`, `CLAMAV_PORT`, and `CLAMAV_TIMEOUT_MS`. Vercel production can use the authenticated HTTPS gateway described below. Never expose the raw ClamAV daemon port to the public internet. Configure a private-bucket lifecycle rule to remove abandoned objects in `quarantine/`.
 - Set `PERFORMANCE_LOGS=true` to emit low-cardinality JSON timing events for sign-in and request-list API calls. Events contain only operation names and durations, not account identifiers, credentials, or resident data. Keep logs access-controlled and apply the barangay's approved retention policy.
 - New document requests are limited to Barangay Clearance, Certificate of Residency, and Certificate of Indigency. Barangay ID remains in the database enum only for legacy requests and cannot be newly submitted.
 - Resident and staff dashboards render their first page of requests from authenticated, RLS-protected server queries; subsequent pages continue to use the paginated API. Do not cache these per-user responses across sessions.
@@ -95,9 +95,58 @@ New installations default to Barangay Banonong, Dapitan City, Zamboanga del Nort
 - `npm run lint`, `npm test`, and `npm run build` validate the application.
 - `npm run test:staging` runs the PostgreSQL RLS integration test only when `RUN_STAGING_RLS_TESTS=true`. Use only after confirming `.env` points to a disposable non-production database.
 - `npm run test:e2e` runs Playwright in Chromium. It always exercises the public verification form and only creates/cleans synthetic resident, staff, and request records when `RUN_STAGING_E2E=true`; use only with the confirmed non-production database.
-- Install the browser once with `npx playwright install chromium`. Keep `CLAMAV_HOST` on a private network reachable by the app runtime; this integration speaks the ClamAV daemon `INSTREAM` TCP protocol and fails closed if the daemon cannot be reached.
+- Install the browser once with `npx playwright install chromium`. Local development can connect to ClamAV over a private network; Vercel production can use the HTTPS gateway below. This integration speaks the ClamAV daemon `INSTREAM` TCP protocol and fails closed if the daemon cannot be reached.
 - Runtime API handlers use the Node.js runtime for Prisma, AES-GCM, PDF, and S3. Configure Vercel environment variables separately for Preview and Production; never use a production encryption key in Preview.
 - Prisma schema and migrations are the source of truth for entity fields, database types, declared lengths, defaults, and relationships. Update diagrams and data dictionaries from those definitions; do not infer lengths from generic `VARCHAR` or `TEXT` labels.
+
+### Windows-hosted ClamAV gateway for Vercel
+
+Use this only if the Windows PC is always on and you can configure DNS, the router, and Windows Firewall. The gateway sends uploaded files directly to your PC over HTTPS. ClamAV itself stays bound to localhost; do not forward ports `3310` or `8080`.
+
+1. Make sure ClamAV is listening on `127.0.0.1:3310`. If you already have a working ClamAV service there, keep using it. Otherwise, you can start a container bound to loopback:
+
+   ```powershell
+   docker run -d --name clamav --restart unless-stopped -p 127.0.0.1:3310:3310 clamav/clamav:stable
+   ```
+
+   ClamAV needs several GB of RAM and may take a few minutes on first start while it downloads signatures. Do not start a second service if one is already using port `3310`.
+2. Use a domain you control (or a dynamic-DNS name) and point its DNS record to your router's public IP. In the router, forward inbound TCP ports `80` and `443` to the Windows PC. Allow those ports through Windows Firewall. Do **not** create forwarding rules for `3310` or `8080`.
+3. Install Caddy for Windows. Copy `scanner-gateway/Caddyfile.example` to `scanner-gateway/Caddyfile`, replace `scanner.example.org` with your domain, then run Caddy from the repository root:
+
+   ```powershell
+   caddy run --config scanner-gateway/Caddyfile --adapter caddyfile
+   ```
+
+   Caddy obtains and renews the HTTPS certificate. Your domain must resolve publicly to the router, and ports `80` and `443` must reach Caddy.
+4. Generate a random gateway token on the PC:
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+   Keep the output private. Start the gateway in another PowerShell window, enter that token when prompted, and keep this process running:
+
+   ```powershell
+   $env:CLAMAV_HOST = "127.0.0.1"
+   $env:CLAMAV_PORT = "3310"
+   $env:SCANNER_PROXY_TOKEN = Read-Host "Scanner gateway token"
+   node scanner-gateway/server.mjs
+   ```
+
+5. Authenticate the Vercel CLI, set the production gateway URL and the same token, then deploy:
+
+   ```powershell
+   vercel login
+   vercel env add CLAMAV_SCAN_URL production
+   vercel env add CLAMAV_SCAN_TOKEN production
+   vercel --prod
+   ```
+
+   Set `CLAMAV_SCAN_URL` to `https://<your-domain>/scan`. `CLAMAV_SCAN_TOKEN` is a secret; do not commit it, paste it into chat, or put it in a URL. Set the same token as `SCANNER_PROXY_TOKEN` on the PC. The Vercel app uses the HTTPS gateway when both variables are configured.
+
+6. Keep the PC awake, Docker/ClamAV running, and the gateway process running. Test from the deployed site with a harmless image. A failed scanner connection continues to fail closed; the uploaded file stays quarantined.
+
+This setup exposes only an HTTPS endpoint protected by a random bearer token; the ClamAV TCP daemon and gateway's local HTTP port remain inaccessible from the internet. If your ISP uses carrier-grade NAT, port forwarding will not work, and this PC cannot be reached from Vercel through this method.
 
 ## Validation and release checklist
 
